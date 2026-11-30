@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluation.dart';
 import '../../core/format.dart';
+import '../../core/programme_rdc.dart';
 import '../../services/calculs.dart';
 import '../../models/classe.dart';
 import '../../providers/providers.dart';
@@ -166,15 +167,21 @@ class ClasseDetailScreen extends ConsumerWidget {
         ],
       ]),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        Row(children: [
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
           Text('Branches', style: Theme.of(context).textTheme.titleMedium),
-          const Spacer(),
-          if (me.isAdmin)
+          if (me.isAdmin) ...[
             TextButton.icon(
               onPressed: () => _editerMatiere(context, ref),
               icon: const Icon(Icons.add),
               label: const Text('Ajouter'),
             ),
+            if (modeleBranches(classe.cycle, classe.niveau).isNotEmpty)
+              TextButton.icon(
+                onPressed: () => _chargerProgramme(context, ref),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: const Text('Charger les branches du programme national'),
+              ),
+          ],
         ]),
         AsyncView(matieres, (list) {
           if (list.isEmpty) {
@@ -225,6 +232,57 @@ class ClasseDetailScreen extends ConsumerWidget {
             )),
       ]),
     );
+  }
+
+  Future<void> _chargerProgramme(BuildContext context, WidgetRef ref) async {
+    final modele = modeleBranches(classe.cycle, classe.niveau);
+    final existantes = {
+      for (final m in ref.read(matieresProvider(classe.id)).valueOrNull ?? const <Matiere>[])
+        cleBranche(m.nom)
+    };
+    final nouvelles = [for (final b in modele) if (!existantes.contains(cleBranche(b.nom))) b];
+    if (nouvelles.isEmpty) {
+      showMessage(context, 'Toutes les branches du modèle sont déjà dans cette classe.');
+      return;
+    }
+    final maternelle = classe.cycle == Cycle.maternelle;
+    final rdc = ref.read(systemeProvider) == SystemeEvaluation.rdc;
+    final degre = maternelle ? 'maternelle' : degrePrimaire(classe.niveau);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Programme national'),
+        content: SizedBox(
+          width: 420,
+          child: ListView(shrinkWrap: true, children: [
+            Text('${nouvelles.length} branche(s) seront ajoutées (${degre ?? classe.niveau}). '
+                'Les branches déjà présentes sont conservées.'),
+            const SizedBox(height: 8),
+            Text(
+              'Modèle indicatif : vérifiez-le avec le programme officiel et ajustez les maxima, '
+              'qui varient selon les écoles. Chaque branche reste modifiable.',
+              style: TextStyle(color: Theme.of(c).colorScheme.onSurfaceVariant, fontSize: 13),
+            ),
+            const Divider(),
+            for (final b in nouvelles)
+              ListTile(
+                dense: true,
+                title: Text(b.nom),
+                trailing: maternelle || !rdc ? null : Text('/${formatPoints(b.maxima)}'),
+              ),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ajouter')),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    var nb = 0;
+    final fait = await run(context,
+        () async => nb = await ref.read(schoolRepoProvider).ajouterBranchesModele(classe.id, nouvelles));
+    if (fait && context.mounted) showMessage(context, '$nb branche(s) ajoutée(s).');
   }
 
   Future<void> _editerMatiere(BuildContext context, WidgetRef ref, [Matiere? m]) async {

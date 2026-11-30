@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/format.dart';
+import '../core/programme_rdc.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
@@ -57,6 +58,29 @@ class SchoolRepository {
       .map((s) => {for (final d in s.docs) d.id: (d.data()['nom'] ?? '') as String});
 
   Future<void> supprimerMatiere(String id) => _col('matieres').doc(id).delete();
+
+  /// Ajoute à la classe les branches du modèle qui n'y sont pas encore
+  /// (comparaison sans casse ni accents). Retourne le nombre ajouté.
+  Future<int> ajouterBranchesModele(String classeId, List<BrancheModele> modele) async {
+    final existantes = (await _col('matieres').where('classeId', isEqualTo: classeId).get())
+        .docs
+        .map((d) => cleBranche((d.data()['nom'] ?? '') as String))
+        .toSet();
+    final aAjouter = [
+      for (final b in modele)
+        if (existantes.add(cleBranche(b.nom))) b,
+    ];
+    if (aAjouter.isEmpty) return 0;
+    final batch = _db.batch();
+    for (final b in aAjouter) {
+      batch.set(
+          _col('matieres').doc(),
+          Matiere(id: '', classeId: classeId, nom: b.nom, maxima: b.maxima == 0 ? 10 : b.maxima)
+              .toMap());
+    }
+    await batch.commit();
+    return aAjouter.length;
+  }
 
   // ---------------- Élèves ----------------
   Stream<List<Eleve>> eleves({String? classeId}) {
