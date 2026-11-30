@@ -147,8 +147,8 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
   }
   await e.collection('meta').doc('compteurs').set({'matricule': matricule});
 
-  // ---- Notes du 1er semestre (P1, P2, examen) ; cotes en maternelle
-  final periodes = periodesPour(SystemeEvaluation.rdc, Cycle.primaire).where((p) => p.semestre == 1);
+  // ---- Notes du 1er trimestre (P1, P2, examen) ; cotes en maternelle
+  final periodes = periodesPour(SystemeEvaluation.rdc, Cycle.primaire).where((p) => p.bloc == 1);
   final batch = db.batch();
   for (final c in ['p5A', 'p6A', 'h2S']) {
     for (final (i, el) in eleves[c]!.indexed) {

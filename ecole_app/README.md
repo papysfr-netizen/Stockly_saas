@@ -27,15 +27,15 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 
 | Élément | Fonctionnement |
 |---|---|
-| Périodes | 1re et 2e période + examen du 1er semestre ; 3e et 4e période + examen du 2e semestre |
+| Périodes | Selon le calendrier scolaire officiel (MINEDU-NC 2026-2027). **Primaire** : 3 trimestres (P1, P2 + examen ; P3, P4 + examen ; P5, P6 + examen). **Secondaire** : 2 semestres (P1, P2 + examen ; P3, P4 + examen), puis délibération, repêchage et 2e délibération. **Maternelle** : 6 périodes en cotes |
 | Points | Chaque branche a un **maxima** par période ; l'examen est noté sur **le double** |
-| Résultats | Totaux par période, par semestre (TOT. S1, TOT. S2) et total général (T.G.), en pourcentage |
+| Résultats | Totaux par période, par trimestre (TOT. T1 à T3, primaire) ou semestre (TOT. S1, S2, secondaire) et total général (T.G.), en pourcentage |
 | Place | Rang dans la classe pour chaque colonne ; les ex æquo partagent la même place |
 | Application / conduite | Élite, Très bon, Bon, Assez bon, Médiocre, Mauvais, saisies par période |
 | Maternelle | Pas de points : cotes A (acquis), ECA (en cours d'acquisition), NA (non acquis), par période |
-| Décision proposée | ≥ 50 % sans branche en échec : admis(e) ; ≥ 50 % avec branche(s) < 50 % : seconde session ; < 50 % : ajourné(e). À valider par le conseil de classe |
+| Décision proposée | ≥ 50 % sans branche en échec : admis(e) ; ≥ 50 % avec branche(s) < 50 % : repêchage ; < 50 % : ajourné(e). Seuil de 50 % : usage courant, aucun texte officiel trouvé en ligne ; à valider par le conseil de classe |
 
-Le bulletin PDF reprend la présentation congolaise : branches, maxima, P1, P2, EX1, TOT. S1, P3, P4, EX2, TOT. S2, T.G.,
+Le bulletin PDF reprend la présentation congolaise : branches, maxima, P1, P2, EX1, TOT. T1 … P5, P6, EX3, TOT. T3, T.G. au primaire (TOT. S1, TOT. S2 au secondaire),
 puis maxima généraux, totaux, pourcentage, place, application et conduite.
 
 Un système « trimestres, notes sur 20 avec coefficients » reste disponible dans **Paramètres** pour d'autres pays.
@@ -125,7 +125,7 @@ Paramètres → Apparence : Automatique (selon le téléphone), Clair ou Sombre,
 
 | Export | Où | Contenu (une feuille par onglet) |
 |---|---|---|
-| **Palmarès et notes** | Notes & bulletins → Résultats → *Exporter* | **Palmarès** : place, matricule, élève, pourcentage par colonne (P1… T.G.), décision proposée, moyenne de la classe ; puis une feuille par période, semestre et total général : points par branche (avec maxima), total, maxima, pourcentage, place, application et conduite. Maternelle : une feuille de cotes par période |
+| **Palmarès et notes** | Notes & bulletins → Résultats → *Exporter* | **Palmarès** : place, matricule, élève, pourcentage par colonne (P1… T.G.), décision proposée, moyenne de la classe ; puis une feuille par période, trimestre ou semestre, et total général : points par branche (avec maxima), total, maxima, pourcentage, place, application et conduite. Maternelle : une feuille de cotes par période |
 | **Impayés** | Frais de scolarité → Impayés → *Exporter (Excel)* | **Impayés** : classe, élève, parent, téléphone, frais, payé, reste, dernier rappel ; **Par classe** : effectif, attendu, encaissé, reste, taux de recouvrement ; **Encaissements** : journal complet des reçus |
 
 Les nombres sont de vraies valeurs (tri, filtres, formules possibles). Seules les périodes déjà notées ont leur feuille.

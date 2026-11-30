@@ -55,9 +55,8 @@ class _Feuille {
 
 /// Nom de feuille Excel valide (31 caractères, sans : \ / ? * [ ]).
 String _nomFeuille(String titre) => switch (titre) {
-      'TOT. S1' => 'Total S1',
-      'TOT. S2' => 'Total S2',
       'T.G.' => 'Total général',
+      _ when titre.startsWith('TOT. ') => 'Total ${titre.substring(5)}',
       _ => titre,
     }
         .replaceAll(RegExp(r'[:\\/?*\[\]]'), '-');

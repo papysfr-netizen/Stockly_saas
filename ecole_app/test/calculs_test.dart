@@ -35,8 +35,17 @@ void main() {
     });
 
     test('périodes et regroupements', () {
-      expect(periodesPour(rdc, Cycle.primaire).map((p) => p.code), ['P1', 'P2', 'EX1', 'P3', 'P4', 'EX2']);
-      expect(periodesPour(rdc, Cycle.maternelle).map((p) => p.code), ['P1', 'P2', 'P3', 'P4']);
+      // Calendrier officiel : trimestres au primaire, semestres au secondaire.
+      expect(periodesPour(rdc, Cycle.primaire).map((p) => p.code),
+          ['P1', 'P2', 'EX1', 'P3', 'P4', 'EX2', 'P5', 'P6', 'EX3']);
+      expect(periodesPour(rdc, Cycle.secondaire).map((p) => p.code), ['P1', 'P2', 'EX1', 'P3', 'P4', 'EX2']);
+      expect(periodesPour(rdc, Cycle.maternelle).map((p) => p.code), ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
+      expect(vuesPour(rdc, Cycle.primaire).map((v) => v.label),
+          containsAllInOrder(['1er trimestre', '2e trimestre', '3e trimestre', 'Année (total général)']));
+      expect(colonnesResultats(rdc, Cycle.primaire).map((c) => c.titre),
+          ['P1', 'P2', 'EX1', 'TOT. T1', 'P3', 'P4', 'EX2', 'TOT. T2', 'P5', 'P6', 'EX3', 'TOT. T3', 'T.G.']);
+      expect(colonnesResultats(rdc, Cycle.secondaire).map((c) => c.titre),
+          ['P1', 'P2', 'EX1', 'TOT. S1', 'P3', 'P4', 'EX2', 'TOT. S2', 'T.G.']);
       expect(vuesPour(rdc, Cycle.secondaire).map((v) => v.label),
           containsAllInOrder(['1re période', '1er semestre', '2e semestre', 'Année (total général)']));
     });
@@ -62,7 +71,7 @@ void main() {
       expect(branchesEchouees(systeme: rdc, eleveId: 'b', matieres: matieres, codes: s1, ev: ev).map((m) => m.nom),
           ['Français', 'Calcul']);
       expect(decisionProposee(rdc, 80, 0), 'Admis(e) en classe supérieure');
-      expect(decisionProposee(rdc, 55, 1), 'Seconde session (1 branche)');
+      expect(decisionProposee(rdc, 55, 1), 'Repêchage (1 branche)');
       expect(decisionProposee(rdc, 45, 2), 'Ajourné(e)');
       expect(decisionProposee(rdc, null, 0), '-');
     });

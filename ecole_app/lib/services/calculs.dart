@@ -86,7 +86,8 @@ ResultatsClasse resultatsClasse({
     });
 
 /// Colonnes de résultats d'une classe, dans l'ordre du bulletin :
-/// une par période ; en RD Congo un total par semestre ; puis le total de l'année.
+/// une par période ; en RD Congo un total par trimestre (primaire) ou semestre
+/// (secondaire) ; puis le total de l'année.
 typedef Colonne = ({String titre, List<String> codes, bool total});
 
 List<Colonne> colonnesResultats(SystemeEvaluation s, Cycle c) {
@@ -96,7 +97,7 @@ List<Colonne> colonnesResultats(SystemeEvaluation s, Cycle c) {
     for (final p in periodes) ...[
       (titre: p.code, codes: [p.code], total: false),
       if (s == SystemeEvaluation.rdc && !maternelle && p.examen)
-        (titre: 'TOT. S${p.semestre}', codes: [for (final x in periodes) if (x.semestre == p.semestre) x.code], total: true),
+        (titre: totalBloc(c, p.bloc), codes: [for (final x in periodes) if (x.bloc == p.bloc) x.code], total: true),
     ],
     if (!maternelle)
       (titre: s == SystemeEvaluation.rdc ? 'T.G.' : 'Année', codes: [for (final p in periodes) p.code], total: true),
@@ -132,7 +133,7 @@ List<Matiere> branchesEchouees({
 String decisionProposee(SystemeEvaluation s, double? scoreAnnuel, int nbEchecs) {
   if (scoreAnnuel == null) return '-';
   if (scoreAnnuel < seuilReussite(s)) return 'Ajourné(e)';
-  if (nbEchecs > 0) return 'Seconde session ($nbEchecs branche${nbEchecs > 1 ? 's' : ''})';
+  if (nbEchecs > 0) return 'Repêchage ($nbEchecs branche${nbEchecs > 1 ? 's' : ''})';
   return 'Admis(e) en classe supérieure';
 }
 

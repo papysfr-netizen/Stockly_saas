@@ -41,7 +41,7 @@ void main() {
       Matiere(id: 'ge', classeId: 'c', nom: 'Géographie', maxima: 10),
       Matiere(id: 'hi', classeId: 'c', nom: 'Histoire', maxima: 10),
     ];
-    final periodes = periodesPour(SystemeEvaluation.rdc, Cycle.primaire).take(3); // 1er semestre seulement
+    final periodes = periodesPour(SystemeEvaluation.rdc, Cycle.primaire); // année complète (3 trimestres)
     final notes = <Note>[];
     var k = 0;
     for (final e in ['a', 'b', 'c']) {

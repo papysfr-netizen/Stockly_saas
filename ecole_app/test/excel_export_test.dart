@@ -46,12 +46,12 @@ void main() {
     );
     ecrire('notes_5eA', octets);
     final x = Excel.decodeBytes(octets);
-    expect(x.tables.keys, containsAll(['Palmarès', 'P1', 'P2', 'EX1', 'Total S1', 'Total général']));
+    expect(x.tables.keys, containsAll(['Palmarès', 'P1', 'P2', 'EX1', 'Total T1', 'Total général']));
     expect(x.tables.keys, isNot(contains('P3'))); // période sans notes : pas de feuille
     expect(x.tables.keys, isNot(contains('Sheet1')));
 
     final palmares = x.tables['Palmarès']!;
-    expect(ligne(palmares, 2), ['Place (T.G.)', 'Matricule', 'Nom et prénom', '% P1', '% P2', '% EX1', '% TOT. S1', '% T.G.']);
+    expect(ligne(palmares, 2), ['Place (T.G.)', 'Matricule', 'Nom et prénom', '% P1', '% P2', '% EX1', '% TOT. T1', '% T.G.']);
     expect(ligne(palmares, 3).take(3), ['1', 'EL-1', 'MBUYI Grâce']);
     expect(double.parse(ligne(palmares, 3)[6]), 80); // 96 / 120
     expect(ligne(palmares, 4).take(3), ['2', 'EL-2', 'KABEYA Jean']);
@@ -62,7 +62,7 @@ void main() {
     expect(ligne(p1, 3).take(5), ['1', 'EL-2', 'KABEYA Jean', '10', '4']);
     expect(ligne(p1, 4), ['2', 'EL-1', 'MBUYI Grâce', '15', '8', '23', '30', '76.67', '1', 'Très bon', 'Élite']);
 
-    final s1 = x.tables['Total S1']!;
+    final s1 = x.tables['Total T1']!;
     expect(ligne(s1, 2)[3], 'Français (/80)'); // 20 + 20 + 40
     expect(ligne(x.tables['EX1']!, 2).contains('Conduite'), isFalse);
   });
