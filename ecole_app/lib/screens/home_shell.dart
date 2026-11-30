@@ -11,6 +11,7 @@ import 'enseignants/enseignants_screen.dart';
 import 'fin_annee/fin_annee_screen.dart';
 import 'remplacements/remplacements_screen.dart';
 import 'bibliotheque/bibliotheque_screen.dart';
+import 'caisse/caisse_screen.dart';
 import 'calendrier/calendrier_screen.dart';
 import 'communiques/communiques_screen.dart';
 import 'messages/messages_screen.dart';
@@ -36,6 +37,7 @@ List<_Section> _sectionsPour(AppUser u, {int nonLus = 0}) => [
       if (u.role != Role.parent) const _Section('Élèves', Icons.groups_outlined, ElevesScreen()),
       if (u.role != Role.parent) const _Section('Classes', Icons.class_outlined, ClassesScreen()),
       if (u.canManagePaiements) const _Section('Frais de scolarité', Icons.payments_outlined, PaiementsScreen()),
+      if (u.canManagePaiements) const _Section('Caisse et dépenses', Icons.point_of_sale, CaisseScreen()),
       if (u.canSaisirNotes) const _Section('Notes & bulletins', Icons.grading, NotesScreen()),
       if (u.role != Role.parent)
         const _Section('Emploi du temps', Icons.calendar_view_week_outlined, EmploiDuTempsScreen()),

@@ -228,6 +228,23 @@ service cloud.firestore {
           allow delete: if isAdmin(ecoleId);
         }
       }
+      // Dépenses : saisies par la direction ou le secrétariat ; seule la
+      // direction corrige ou supprime (contrôle de la caisse).
+      match /depenses/{id} {
+        allow read: if isGestion(ecoleId);
+        allow create: if isGestion(ecoleId)
+          && request.resource.data.montant is number && request.resource.data.montant > 0
+          && request.resource.data.devise is string && request.resource.data.libelle is string
+          && request.resource.data.libelle.size() > 0;
+        allow update: if isAdmin(ecoleId) && request.resource.data.montant > 0;
+        allow delete: if isAdmin(ecoleId);
+      }
+      // Arrêtés de caisse (un par jour) : la direction corrige ou supprime.
+      match /arretes/{jour} {
+        allow read: if isGestion(ecoleId);
+        allow create: if isGestion(ecoleId);
+        allow update, delete: if isAdmin(ecoleId);
+      }
       // Délibérations de fin d'année (une par classe) : décisions du conseil
       // de classe, lues par le personnel, enregistrées par la direction.
       match /deliberations/{classeId} {

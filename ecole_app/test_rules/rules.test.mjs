@@ -272,6 +272,19 @@ await t('enseignant : ne touche pas au taux', assertFails(updateDoc(doc(prof, `e
 await t('direction : définit les catégories de frais', assertSucceeds(updateDoc(doc(admin, `ecoles/${E}`), { rubriques: [{ id: 'tranche1', nom: 'Minerval — 1re tranche', echeance: '2026-10-31' }] })));
 await t('secrétariat : encaisse en CDF avec rubrique', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/paiements/cdf1`), { eleveId: 'e1', classeId: 'c1', montant: 17.54, devise: 'CDF', montantVerse: 50000, taux: 2850, rubriqueId: 'tranche1' })));
 
+// Caisse et dépenses
+const dep = (o) => ({ date: new Date(), libelle: 'Craies', montant: 12, devise: 'USD', categorie: 'Autre', mode: 'Espèces', ...o });
+await t('secrétariat : saisit une dépense', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/depenses/d1`), dep())));
+await t('dépense sans montant refusée', assertFails(setDoc(doc(secr, `ecoles/${E}/depenses/d2`), dep({ montant: 0 }))));
+await t('secrétariat : ne modifie pas une dépense', assertFails(updateDoc(doc(secr, `ecoles/${E}/depenses/d1`), { montant: 1 })));
+await t('secrétariat : ne supprime pas une dépense', assertFails(deleteDoc(doc(secr, `ecoles/${E}/depenses/d1`))));
+await t('direction : corrige une dépense', assertSucceeds(updateDoc(doc(admin, `ecoles/${E}/depenses/d1`), { montant: 15 })));
+await t('enseignant : pas accès aux dépenses', assertFails(getDocs(collection(prof, `ecoles/${E}/depenses`))));
+await t('parent : pas accès aux dépenses', assertFails(getDocs(collection(parent, `ecoles/${E}/depenses`))));
+await t('secrétariat : arrête la caisse', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/arretes/2026-11-30`), { attendu: { USD: 88 }, compte: { USD: 88 }, par: 'K' })));
+await t("secrétariat : ne réécrit pas un arrêté", assertFails(setDoc(doc(secr, `ecoles/${E}/arretes/2026-11-30`), { attendu: { USD: 88 }, compte: { USD: 100 }, par: 'K' })));
+await t('direction : supprime une dépense', assertSucceeds(deleteDoc(doc(admin, `ecoles/${E}/depenses/d1`))));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

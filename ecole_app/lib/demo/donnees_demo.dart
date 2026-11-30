@@ -11,6 +11,7 @@ import '../models/deliberation.dart';
 import '../services/calculs.dart';
 import '../services/fin_annee.dart';
 import '../models/app_user.dart';
+import '../models/frais.dart';
 import '../models/remplacement.dart';
 import '../models/scolarite.dart';
 import '../services/emploi_du_temps.dart';
@@ -125,6 +126,18 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
         'Sujet : préparation des examens et suivi des devoirs.',
     'envoyes': <String>[], 'date': Timestamp.fromDate(DateTime(2026, 11, 26)),
   });
+
+  // ---- Frais : catégories avec échéances, montants par classe, taux du jour
+  final rubriques = rubriquesModele(2026);
+  await e.update({'rubriques': [for (final r in rubriques) r.toMap()], 'tauxCdf': 2850});
+  const parts = {'inscription': 0.1, 'tranche1': 0.25, 'tranche2': 0.25, 'tranche3': 0.25, 'examen': 0.15};
+  for (final c in classes.entries) {
+    final total = (c.value['fraisScolarite'] as int).toDouble();
+    await e.collection('classes').doc(c.key).update({
+      'montants': {for (final p in parts.entries) p.key: (total * p.value).roundToDouble()},
+      'fraisScolarite': parts.values.fold<double>(0, (s, v) => s + (total * v).roundToDouble()),
+    });
+  }
 
   // ---- Branches (maxima par période ; l'examen vaut le double)
   const primaire = [
@@ -249,6 +262,32 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
       decisions[id] = d;
     }
     await repo.enregistrerDeliberation(Deliberation(classeId: 'h2S', annee: '2026-2027', decisions: decisions));
+  }
+
+  // ---- Caisse : paiements en francs congolais, dépenses, arrêté d'hier
+  {
+    final hier = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+    final auj = DateTime(now.year, now.month, now.day);
+    for (final (i, (el, cdf)) in [('p6A-4', 142500.0), ('h2S-5', 285000.0)].indexed) {
+      await e.collection('paiements').add({
+        'eleveId': el, 'classeId': el.split('-').first, 'montant': (cdf / 2850 * 100).roundToDouble() / 100,
+        'motif': 'Minerval — 2e tranche', 'rubriqueId': 'tranche2', 'mode': 'Espèces', 'devise': 'CDF',
+        'montantVerse': cdf, 'taux': 2850.0, 'date': Timestamp.fromDate(auj.add(Duration(hours: 8 + i))),
+        'recuNumero': 'R2026-${(++recu).toString().padLeft(5, '0')}', 'encaissePar': 'M. Kalala',
+      });
+    }
+    final depenses = [
+      (hier.add(const Duration(hours: 10)), 'Achat de craies et marqueurs', 18.0, 'USD', 'Fournitures et matériel didactique', 'Librairie Saint Paul'),
+      (hier.add(const Duration(hours: 14)), "Facture d'électricité (SNEL)", 85000.0, 'CDF', 'Loyer, eau et électricité', 'SNEL'),
+      (auj.add(const Duration(hours: 9)), 'Transport du préfet (inspection)', 15000.0, 'CDF', 'Transport et déplacements', ''),
+      (auj.add(const Duration(hours: 11)), 'Réparation de la porte, 5e A', 25.0, 'USD', 'Entretien et réparations', 'Menuisier Mukendi'),
+    ];
+    for (final (date, libelle, montant, devise, categorie, benef) in depenses) {
+      await e.collection('depenses').add({
+        'date': Timestamp.fromDate(date), 'libelle': libelle, 'montant': montant, 'devise': devise,
+        'categorie': categorie, 'mode': 'Espèces', 'beneficiaire': benef, 'reference': '', 'saisiPar': 'M. Kalala',
+      });
+    }
   }
 
   // ---- Messagerie et inscription par code

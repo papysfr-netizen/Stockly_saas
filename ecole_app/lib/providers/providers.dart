@@ -11,6 +11,7 @@ import '../data/school_repository.dart';
 import '../models/communique.dart';
 import '../models/deliberation.dart';
 import '../models/demande_acces.dart';
+import '../models/depense.dart';
 import '../models/document_ecole.dart';
 import '../models/message.dart';
 import '../models/absence_eleve.dart';
@@ -187,3 +188,6 @@ final messagesProvider =
 /// Demandes d'accès des parents (direction, secrétariat).
 final demandesAccesProvider =
     StreamProvider<List<DemandeAcces>>((ref) => ref.watch(schoolRepoProvider).demandesAcces());
+
+final depensesProvider = StreamProvider<List<Depense>>((ref) => ref.watch(schoolRepoProvider).depenses());
+final arretesProvider = StreamProvider<List<ArreteCaisse>>((ref) => ref.watch(schoolRepoProvider).arretes());

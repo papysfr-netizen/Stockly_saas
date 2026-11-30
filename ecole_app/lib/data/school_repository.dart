@@ -9,6 +9,7 @@ import '../models/classe.dart';
 import '../models/communique.dart';
 import '../models/deliberation.dart';
 import '../models/demande_acces.dart';
+import '../models/depense.dart';
 import '../models/document_ecole.dart';
 import '../models/frais.dart';
 import '../models/message.dart';
@@ -90,7 +91,7 @@ class SchoolRepository {
 
   /// Collections de l'année archivées à la clôture (sous annees/{annee}/…).
   static const collectionsAnnuelles = [
-    'notes', 'comportements', 'presences', 'absences', 'paiements', 'rappels', 'deliberations',
+    'notes', 'comportements', 'presences', 'absences', 'paiements', 'rappels', 'deliberations', 'depenses', 'arretes',
   ];
 
   /// Clôture l'année : passage des élèves, report des arriérés, archivage
@@ -328,6 +329,22 @@ class SchoolRepository {
       'creeLe': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
+  // ---------------- Caisse et dépenses ----------------
+  Stream<List<Depense>> depenses() => _col('depenses')
+      .snapshots()
+      .map((s) => s.docs.map(Depense.fromDoc).toList()..sort((a, b) => b.date.compareTo(a.date)));
+
+  Future<void> enregistrerDepense(Depense d) => ecrireOuMettreEnAttente(
+      d.id.isEmpty ? _col('depenses').add(d.toMap()) : _col('depenses').doc(d.id).set(d.toMap()));
+
+  Future<void> supprimerDepense(String id) => _col('depenses').doc(id).delete();
+
+  Stream<List<ArreteCaisse>> arretes() =>
+      _col('arretes').snapshots().map((s) => s.docs.map(ArreteCaisse.fromDoc).toList());
+
+  Future<void> arreterCaisse(ArreteCaisse a) =>
+      _col('arretes').doc(a.jour).set({...a.toMap(), 'date': FieldValue.serverTimestamp()});
 
   // ---------------- Inscription des parents par code ----------------
   /// Crée (ou remplace) le code d'inscription des parents ; l'ancien code
