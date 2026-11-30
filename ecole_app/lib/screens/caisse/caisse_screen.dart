@@ -8,6 +8,10 @@ import '../../models/ecole.dart';
 import '../../models/scolarite.dart';
 import '../../providers/providers.dart';
 import '../../services/caisse.dart';
+import '../../services/excel_export.dart';
+import '../../services/fichier.dart';
+import '../../services/pdf_service.dart';
+import '../../services/rapport_financier.dart';
 import '../../widgets/common.dart';
 import '../settings/frais_card.dart';
 
@@ -49,6 +53,15 @@ class _CaisseScreenState extends ConsumerState<CaisseScreen> {
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 88), children: [
         Card(child: TauxDuJour(ecole: ecole)),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.summarize_outlined),
+            title: const Text('Rapport financier'),
+            subtitle: const Text('Encaissements, dépenses, résultat et recouvrement — PDF ou Excel'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => ouvrirRapportFinancier(context, ref, ecole),
+          ),
+        ),
         Row(children: [
           IconButton(
               icon: const Icon(Icons.chevron_left),
@@ -297,4 +310,53 @@ Future<void> editerDepense(BuildContext context, WidgetRef ref, Ecole ecole, {De
         )),
     succes: 'Dépense enregistrée.',
   );
+}
+
+/// Choix de la période et du format, puis édition du rapport financier.
+Future<void> ouvrirRapportFinancier(BuildContext context, WidgetRef ref, Ecole ecole) async {
+  final periodes = periodesRapport(ecole.anneeScolaire, DateTime.now());
+  var choix = periodes.first;
+  final format = await showDialog<String>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, setState) => AlertDialog(
+        title: const Text('Rapport financier'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final p in periodes)
+            ListTile(
+              dense: true,
+              leading: Icon(p == choix ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(p.nom),
+              onTap: () => setState(() => choix = p),
+            ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Annuler')),
+          OutlinedButton(onPressed: () => Navigator.pop(c, 'excel'), child: const Text('Excel')),
+          FilledButton(onPressed: () => Navigator.pop(c, 'pdf'), child: const Text('PDF')),
+        ],
+      ),
+    ),
+  );
+  if (format == null || !context.mounted) return;
+  await run(context, () async {
+    final repo = ref.read(schoolRepoProvider);
+    final sections = rapportFinancier(
+      ecole: ecole,
+      classes: await ref.read(toutesClassesProvider.future),
+      eleves: await repo.eleves().first,
+      paiements: await ref.read(paiementsProvider(null).future),
+      depenses: await ref.read(depensesProvider.future),
+      debut: choix.debut,
+      fin: choix.fin,
+    );
+    final periode = '${choix.nom} — du ${formatDate(choix.debut)} au ${formatDate(choix.fin)}';
+    if (format == 'pdf') {
+      final bytes = await PdfService.rapportFinancier(ecole: ecole, periode: periode, sections: sections);
+      await PdfService.afficher(bytes, 'rapport_financier_${isoDay(choix.debut)}.pdf');
+    } else {
+      final octets = exporterRapportFinancier(ecole: ecole, periode: periode, sections: sections);
+      await remettreFichier(octets, nomFichier('rapport_financier_${isoDay(choix.debut)}.xlsx'), mimeExcel);
+    }
+  });
 }

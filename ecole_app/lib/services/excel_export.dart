@@ -6,6 +6,7 @@ import '../models/classe.dart';
 import '../models/ecole.dart';
 import '../models/eleve.dart';
 import '../models/scolarite.dart';
+import 'rapport_financier.dart';
 import 'calculs.dart';
 import 'suivi_absences.dart';
 
@@ -429,4 +430,34 @@ List<int> exporterAbsences({
     ]);
   }
   return _encoder(x, 'Par élève');
+}
+
+// ===================================================================
+// Rapport financier d'une période
+// ===================================================================
+List<int> exporterRapportFinancier({
+  required Ecole ecole,
+  required String periode,
+  required List<SectionRapport> sections,
+}) {
+  final x = _classeur();
+  final f = _Feuille(x['Rapport']);
+  f.titre('Rapport financier — ${ecole.nom} — $periode');
+  CellValue? cellule(Object o) => o is String ? _t(o) : _n((o as Montant).v);
+  for (final sec in sections) {
+    f.vide();
+    f.titre(sec.titre);
+    f.entete([
+      for (final (i, e) in sec.entetes.indexed)
+        i > 0 && sec.lignes.isNotEmpty && sec.lignes.first[i] is Montant
+            ? '$e (${(sec.lignes.first[i] as Montant).devise})'
+            : e,
+    ], largeurs: [34, for (var i = 1; i < sec.entetes.length; i++) 16]);
+    for (final l in sec.lignes) {
+      f.ligne([for (final c in l) cellule(c)]);
+    }
+    if (sec.total != null) f.ligne([for (final c in sec.total!) cellule(c)], gras: true);
+    if (sec.note.isNotEmpty) f.ligne([_t(sec.note)]);
+  }
+  return _encoder(x, 'Rapport');
 }

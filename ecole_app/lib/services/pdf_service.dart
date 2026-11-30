@@ -16,6 +16,7 @@ import '../models/emploi_du_temps.dart';
 import '../models/scolarite.dart';
 import 'calculs.dart';
 import 'fin_annee.dart';
+import 'rapport_financier.dart';
 import 'emploi_du_temps.dart' show nomsJours;
 import 'suivi_absences.dart' show BilanAbsences;
 
@@ -358,6 +359,64 @@ class PdfService {
         pw.SizedBox(height: 30),
         pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
           pw.Text('Le titulaire', style: petit),
+          pw.Text("Le chef d'établissement (sceau)", style: petit),
+        ]),
+      ],
+    ));
+    return doc.save();
+  }
+
+  /// Rapport financier d'une période.
+  static Future<Uint8List> rapportFinancier({
+    required Ecole ecole,
+    required String periode,
+    required List<SectionRapport> sections,
+  }) async {
+    final doc = pw.Document(theme: await _chargerTheme());
+    const petit = pw.TextStyle(fontSize: 9);
+    final gras = pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold);
+    String texte(Object o) => o is String ? o : formatMontant((o as Montant).v, devise: o.devise);
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(28),
+      header: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        _blocEcole(ecole, taille: 9, logo: 52),
+        pw.SizedBox(height: 6),
+        pw.Center(child: pw.Text('RAPPORT FINANCIER', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold))),
+        pw.Center(child: pw.Text(periode, style: petit)),
+        pw.SizedBox(height: 8),
+      ]),
+      footer: (c) => pw.Align(
+        alignment: pw.Alignment.centerRight,
+        child: pw.Text('Édité le ${formatDate(DateTime.now())} · page ${c.pageNumber}/${c.pagesCount}', style: petit),
+      ),
+      build: (_) => [
+        for (final sec in sections) ...[
+          pw.Text(sec.titre, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 4),
+          if (sec.lignes.isEmpty && sec.total == null)
+            pw.Text('Aucune donnée.', style: petit)
+          else
+            pw.TableHelper.fromTextArray(
+              headers: sec.entetes,
+              data: [
+                for (final l in sec.lignes) [for (final c in l) texte(c)],
+                if (sec.total != null) [for (final c in sec.total!) texte(c)],
+              ],
+              headerStyle: gras,
+              cellStyle: petit,
+              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+              cellAlignment: pw.Alignment.centerRight,
+              cellAlignments: {0: pw.Alignment.centerLeft},
+              columnWidths: {0: const pw.FlexColumnWidth(3)},
+              cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            ),
+          if (sec.note.isNotEmpty) pw.Text(sec.note, style: const pw.TextStyle(fontSize: 8)),
+          pw.SizedBox(height: 12),
+        ],
+        pw.SizedBox(height: 20),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text("L'économe / le comptable", style: petit),
           pw.Text("Le chef d'établissement (sceau)", style: petit),
         ]),
       ],

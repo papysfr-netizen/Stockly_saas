@@ -268,6 +268,13 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
   {
     final hier = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
     final auj = DateTime(now.year, now.month, now.day);
+    // Un versement en francs l'avant-veille : la caisse CDF n'est pas vide.
+    await e.collection('paiements').add({
+      'eleveId': 'p5A-3', 'classeId': 'p5A', 'montant': 70.18, 'motif': 'Minerval — 2e tranche', 'rubriqueId': 'tranche2',
+      'mode': 'Espèces', 'devise': 'CDF', 'montantVerse': 200000.0, 'taux': 2850.0,
+      'date': Timestamp.fromDate(hier.subtract(const Duration(hours: 14))),
+      'recuNumero': 'R2026-${(++recu).toString().padLeft(5, '0')}', 'encaissePar': 'M. Kalala',
+    });
     for (final (i, (el, cdf)) in [('p6A-4', 142500.0), ('h2S-5', 285000.0)].indexed) {
       await e.collection('paiements').add({
         'eleveId': el, 'classeId': el.split('-').first, 'montant': (cdf / 2850 * 100).roundToDouble() / 100,
