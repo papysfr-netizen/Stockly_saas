@@ -259,8 +259,9 @@ class ClasseDetailScreen extends ConsumerWidget {
                 'Les branches déjà présentes sont conservées.'),
             const SizedBox(height: 8),
             Text(
-              'Modèle indicatif : vérifiez-le avec le programme officiel et ajustez les maxima, '
-              'qui varient selon les écoles. Chaque branche reste modifiable.',
+              'Branches du programme national (2010 pour le primaire, normes 2022 pour la maternelle). '
+              'Les maxima sont proposés d\'après la part officielle de chaque domaine : '
+              'ajustez-les selon votre école. Chaque branche reste modifiable.',
               style: TextStyle(color: Theme.of(c).colorScheme.onSurfaceVariant, fontSize: 13),
             ),
             const Divider(),

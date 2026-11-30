@@ -10,7 +10,7 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 | **Tableau de bord** | Effectifs, encaissements du mois, reste à recouvrer, taux de présence du jour |
 | **Élèves & classes** | Inscriptions (matricule automatique), fiches élèves, classes par cycle, niveau et section/option, branches et maxima |
 | **Frais de scolarité** | Encaissement, reçus PDF numérotés, journal par période, liste des impayés |
-| **Programme national** | Bouton « Charger les branches du programme national » sur une classe (maternelle, 1re à 6e primaire) : ajoute les branches manquantes avec des maxima proposés. Modèle **indicatif**, à vérifier avec le programme officiel ; maxima ajustables |
+| **Programme national** | Bouton « Charger les branches du programme national » sur une classe : maternelle (12 activités, normes 2022) et 1re à 6e primaire (5 domaines, 13 branches, programme 2010 ; 11 en 1re-2e). Maxima proposés d'après la part officielle de chaque domaine, ajustables |
 | **Import Excel** | Classes, branches, enseignants et élèves depuis un modèle, vérifiés avant tout enregistrement ; parents invités automatiquement |
 | **Exports Excel** | Palmarès et notes d'une classe ; impayés, recouvrement par classe et journal des encaissements |
 | **Rappels d'impayés** | SMS ou WhatsApp, un par un depuis le téléphone ou en masse via Twilio, avec historique |
