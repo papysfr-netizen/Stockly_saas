@@ -300,6 +300,7 @@ class _ResultatsTabState extends ConsumerState<_ResultatsTab> {
     final eleves = ref.watch(elevesProvider(classe.id)).valueOrNull;
     final notes = ref.watch(notesClasseProvider(classe.id)).valueOrNull;
     final comps = ref.watch(comportementsClasseProvider(classe.id)).valueOrNull;
+    ref.watch(deliberationsProvider); // décisions du conseil de classe, pour les bulletins
     if (matieres == null || eleves == null || notes == null || comps == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -322,6 +323,7 @@ class _ResultatsTabState extends ConsumerState<_ResultatsTab> {
         ev: ev,
         comportements: comps.where((c) => c.eleveId == e.id).toList(),
         absences: bilan(absences),
+        decision: ref.read(deliberationsProvider).valueOrNull?[classe.id]?.decisions[e.id],
       );
       await PdfService.afficher(bytes, 'bulletin_${e.matricule}.pdf');
     }

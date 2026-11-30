@@ -111,7 +111,7 @@ Future<void> encaisserPaiement(BuildContext context, WidgetRef ref, Eleve eleve)
     final classe = classes.where((c) => c.id == eleve.classeId).firstOrNull;
     final anciens = ref.read(paiementsProvider(eleve.id)).valueOrNull ?? const [];
     final tous = {for (final x in [...anciens, p]) x.id: x}.values;
-    final reste = resteAPayer(classe?.fraisScolarite ?? 0, tous);
+    final reste = resteAPayer((classe?.fraisScolarite ?? 0) + eleve.arriere, tous);
     final imprimer = await confirmer(context,
         'Paiement de ${formatMontant(valeur, devise: ecole.devise)} enregistré (reçu ${p.recuNumero}).\nImprimer le reçu ?');
     if (!imprimer) return;
@@ -129,7 +129,7 @@ Future<void> imprimerRecu(WidgetRef ref, Eleve eleve, Paiement p) async {
   final classes = ref.read(toutesClassesProvider).valueOrNull ?? const [];
   final classe = classes.where((c) => c.id == eleve.classeId).firstOrNull;
   final tous = ref.read(paiementsProvider(eleve.id)).valueOrNull ?? const [];
-  final reste = resteAPayer(classe?.fraisScolarite ?? 0, tous);
+  final reste = resteAPayer((classe?.fraisScolarite ?? 0) + eleve.arriere, tous);
   final bytes = await PdfService.recu(
       ecole: ecole, paiement: p, eleve: eleve, classe: classe, resteAPayer: reste);
   await PdfService.afficher(bytes, 'recu_${p.recuNumero}.pdf');

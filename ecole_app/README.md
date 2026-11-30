@@ -15,6 +15,7 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 | **Communiqués** | La direction et le secrétariat (toute l'école ou une classe), les enseignants (leurs classes) publient un communiqué, avec des modèles (assemblée des parents, congé, proclamation, frais, réunion). Les parents le lisent dans l'application ; l'envoi part du téléphone, parent par parent (WhatsApp ou SMS, avec suivi « déjà prévenu ») ou en une fois dans un groupe WhatsApp. Les numéros des familles ne sont pas exposés |
 | **Calendrier scolaire** | Calendrier officiel 2026-2027 du MINEDU-NC intégré (périodes, examens, proclamations, congés, jours fériés, ENAFEP, TENASOSP, Examen d'État) selon les cycles de l'école ; carte « prochaines étapes » au tableau de bord et dans l'espace parent |
 | **Hors connexion** | Les données déjà consultées restent lisibles sans réseau ; l'appel, les notes, les paiements et les inscriptions sont gardés sur l'appareil et envoyés au retour de la connexion (bandeau « Hors connexion »). Sans réseau, reçus et matricules reçoivent un numéro provisoire unique |
+| **Fin d'année** | Direction : délibération de chaque classe (pourcentage annuel, place, branches en échec, décision proposée : admis, repêchage au secondaire, ajourné ; décision finale du conseil de classe, abandon), notes des examens de repêchage et décision après repêchage (50 % par branche), proclamation PDF, décision du conseil sur le bulletin. **Clôture** : classe d'accueil proposée (niveau suivant, même section ou même lettre ; sortants en fin de cycle), contrôle avant clôture, passage des admis, redoublement des ajournés, sortie des finalistes et abandons, report des arriérés de frais sur l'année suivante, archivage des notes, présences, absences, paiements et délibérations (annees/{année}), nouvelle année scolaire. Reprise possible après une coupure |
 | **Import Excel** | Classes, branches, enseignants et élèves depuis un modèle, vérifiés avant tout enregistrement ; parents invités automatiquement |
 | **Exports Excel** | Palmarès et notes d'une classe ; impayés, recouvrement par classe et journal des encaissements |
 | **Rappels d'impayés** | SMS ou WhatsApp, un par un depuis le téléphone ou en masse via Twilio, avec historique |
@@ -264,6 +265,8 @@ ecoles/{ecoleId}                    nom, adresse, devise, année scolaire
   ├─ presences                      une feuille d'appel par classe et par jour
   ├─ absences                       une fiche par absence/retard (lue par les parents)
   ├─ rappels                        historique des rappels d'impayés (manuels et automatiques)
+  ├─ deliberations                  décisions du conseil de classe (une par classe)
+  ├─ annees/{année}/…               archives des années clôturées
   ├─ communiques                    communiqués aux parents (suivi des envois par élève)
   ├─ bibliotheque                   documents partagés par lien
   └─ meta/compteurs                 numérotation des matricules et des reçus

@@ -25,5 +25,8 @@ void main() {
     final suivre = elevesASuivre(absences, seuil: 3, maintenant: DateTime(2026, 11, 30));
     expect(suivre.map((x) => x.eleveId), ['p6A-3', 'h2S-4']);
     expect(absences.where((a) => a.enAttente), hasLength(1));
+    // Délibération d'exemple cohérente avec les notes : 6 élèves décidés.
+    final delib = (await repo.deliberations().first)['h2S']!;
+    expect(delib.decisions, hasLength(6));
   });
 }

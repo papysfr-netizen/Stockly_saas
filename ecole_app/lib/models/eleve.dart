@@ -15,6 +15,11 @@ class Eleve {
   final bool actif;
   final DateTime? dateInscription;
 
+  /// Reste dû des années précédentes, reporté à la clôture de l'année.
+  /// Écrit seulement par la clôture : absent de [toMap] pour ne pas être
+  /// écrasé par la modification de la fiche.
+  final double arriere;
+
   const Eleve({
     required this.id,
     required this.matricule,
@@ -28,6 +33,7 @@ class Eleve {
     this.parentEmail = '',
     this.actif = true,
     this.dateInscription,
+    this.arriere = 0,
   });
 
   String get nomComplet => '$nom $prenom';
@@ -47,6 +53,7 @@ class Eleve {
       parentEmail: m['parentEmail'] ?? '',
       actif: m['actif'] ?? true,
       dateInscription: readDate(m['dateInscription']),
+      arriere: readDouble(m['arriere']),
     );
   }
 

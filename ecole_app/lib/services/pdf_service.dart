@@ -8,11 +8,13 @@ import 'package:printing/printing.dart';
 import '../core/evaluation.dart';
 import '../core/format.dart';
 import '../models/classe.dart';
+import '../models/deliberation.dart';
 import '../models/ecole.dart';
 import '../models/eleve.dart';
 import '../models/emploi_du_temps.dart';
 import '../models/scolarite.dart';
 import 'calculs.dart';
+import 'fin_annee.dart';
 import 'emploi_du_temps.dart' show nomsJours;
 import 'suivi_absences.dart' show BilanAbsences;
 
@@ -120,6 +122,7 @@ class PdfService {
     required Evaluations ev,
     required List<Comportement> comportements,
     required BilanAbsences absences,
+    DecisionEleve? decision,
   }) async {
     final systeme = ecole.systeme;
     final periodes = periodesPour(systeme, classe.cycle);
@@ -255,9 +258,11 @@ class PdfService {
             ' · Retards : ${absences.retards}',
             style: petit,
           ),
-          if (!maternelle && anneeComplete && annuel != null) ...[
+          if (decision != null) ...[
+            pw.Text('Décision du conseil de classe : ${libelleDecision(decision, matieres)}', style: gras),
+          ] else if (!maternelle && anneeComplete && annuel != null) ...[
             pw.Text(
-              'Décision proposée : ${decisionProposee(systeme, resultats[annuel.titre]!.scores[eleve.id], echecs.length)}',
+              'Décision proposée : ${decisionProposee(systeme, resultats[annuel.titre]!.scores[eleve.id], echecs.length, cycle: classe.cycle)}',
               style: gras,
             ),
             if (echecs.isNotEmpty)
@@ -276,6 +281,76 @@ class PdfService {
   }
 
   /// Emploi du temps imprimable (A4 paysage) : jours en colonnes, heures en lignes.
+  /// Proclamation des résultats d'une classe : élèves par ordre de mérite,
+  /// pourcentage, place et décision du conseil de classe.
+  static Future<Uint8List> proclamation({
+    required Ecole ecole,
+    required Classe classe,
+    required List<({Eleve eleve, double? pourcentage, int? place, String decision})> lignes,
+    required String titre,
+  }) async {
+    final doc = pw.Document(theme: await _chargerTheme());
+    const petit = pw.TextStyle(fontSize: 9);
+    final gras = pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold);
+    final maternelle = classe.cycle == Cycle.maternelle;
+    int compte(String debut) => lignes.where((l) => l.decision.startsWith(debut)).length;
+    doc.addPage(pw.MultiPage(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.all(28),
+      header: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        _blocEcole(ecole, taille: 9, logo: 52),
+        pw.SizedBox(height: 8),
+        pw.Center(
+            child: pw.Text(titre.toUpperCase(), style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold))),
+        pw.Center(
+            child: pw.Text(
+                'Classe : ${classe.nom}${classe.description.isEmpty ? '' : ' (${classe.description})'} — Année scolaire ${ecole.anneeScolaire}',
+                style: petit)),
+        pw.SizedBox(height: 8),
+      ]),
+      build: (_) => [
+        pw.TableHelper.fromTextArray(
+          headers: ['N°', 'Matricule', 'Nom et prénom', if (!maternelle) ...['%', 'Place'], 'Décision'],
+          data: [
+            for (final (i, l) in lignes.indexed)
+              [
+                '${i + 1}',
+                l.eleve.matricule,
+                l.eleve.nomComplet,
+                if (!maternelle) ...[
+                  l.pourcentage == null ? '-' : '${l.pourcentage!.toStringAsFixed(1).replaceAll('.', ',')} %',
+                  l.place == null ? '-' : '${l.place}',
+                ],
+                l.decision,
+              ],
+          ],
+          headerStyle: gras,
+          cellStyle: petit,
+          headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+          cellAlignments: {2: pw.Alignment.centerLeft, (maternelle ? 3 : 5): pw.Alignment.centerLeft},
+          cellAlignment: pw.Alignment.center,
+          columnWidths: {
+            0: const pw.FixedColumnWidth(24),
+            2: const pw.FlexColumnWidth(3),
+            (maternelle ? 3 : 5): const pw.FlexColumnWidth(3),
+          },
+        ),
+        pw.SizedBox(height: 10),
+        pw.Text(
+          'Effectif : ${lignes.length} · Admis : ${compte('Admis')} · Repêchage : ${compte('Repêchage')}'
+          ' · Ajournés : ${compte('Ajourné')} · Abandons : ${compte('Abandon')}',
+          style: gras,
+        ),
+        pw.SizedBox(height: 30),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text('Le titulaire', style: petit),
+          pw.Text("Le chef d'établissement (sceau)", style: petit),
+        ]),
+      ],
+    ));
+    return doc.save();
+  }
+
   static Future<Uint8List> emploiDuTemps({
     required Ecole ecole,
     required String titre,

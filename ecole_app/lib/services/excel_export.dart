@@ -123,7 +123,7 @@ List<int> exporterNotes({
         _t(e.nomComplet),
         for (final c in utiles) _n(res[c.titre]!.scores[e.id]),
         if (anneeComplete)
-          _t(decisionProposee(s, scoreEleve(systeme: s, eleveId: e.id, matieres: matieres, codes: annee.codes, ev: ev), echecs.length)),
+          _t(decisionProposee(s, scoreEleve(systeme: s, eleveId: e.id, matieres: matieres, codes: annee.codes, ev: ev), echecs.length, cycle: classe.cycle)),
       ]);
     }
     f.vide();
@@ -240,14 +240,14 @@ List<int> exporterFinances({
   );
   final impayes = [
     for (final e in eleves)
-      if (resteAPayer(classeParId[e.classeId]?.fraisScolarite ?? 0, parEleve[e.id] ?? const []) > 0) e,
+      if (resteAPayer((classeParId[e.classeId]?.fraisScolarite ?? 0) + e.arriere, parEleve[e.id] ?? const []) > 0) e,
   ]..sort((a, b) {
       final c = (classeParId[a.classeId]?.nom ?? '').compareTo(classeParId[b.classeId]?.nom ?? '');
       return c != 0 ? c : a.nomComplet.compareTo(b.nomComplet);
     });
   double totalReste = 0;
   for (final e in impayes) {
-    final frais = classeParId[e.classeId]?.fraisScolarite ?? 0;
+    final frais = (classeParId[e.classeId]?.fraisScolarite ?? 0) + e.arriere;
     final reste = resteAPayer(frais, parEleve[e.id] ?? const []);
     totalReste += reste;
     f.ligne([
@@ -277,8 +277,8 @@ List<int> exporterFinances({
     final dans = eleves.where((e) => e.classeId == c.id).toList();
     final attendu = c.fraisScolarite * dans.length;
     final encaisse = dans.fold<double>(0, (s, e) => s + paye(e.id));
-    final reste = dans.fold<double>(0, (s, e) => s + resteAPayer(c.fraisScolarite, parEleve[e.id] ?? const []));
-    final retard = dans.where((e) => resteAPayer(c.fraisScolarite, parEleve[e.id] ?? const []) > 0).length;
+    final reste = dans.fold<double>(0, (s, e) => s + resteAPayer(c.fraisScolarite + e.arriere, parEleve[e.id] ?? const []));
+    final retard = dans.where((e) => resteAPayer(c.fraisScolarite + e.arriere, parEleve[e.id] ?? const []) > 0).length;
     tAtt += attendu;
     tEnc += encaisse;
     tRes += reste;

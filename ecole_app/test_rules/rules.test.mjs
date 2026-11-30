@@ -191,6 +191,21 @@ await t("enseignant : ne modifie pas le communiqué d'un autre", assertFails(upd
 await t('secrétariat : supprime un communiqué', assertSucceeds(deleteDoc(doc(secr, `ecoles/${E}/communiques/k1`))));
 await t('autre école : pas accès aux communiqués', assertFails(getDocs(collection(fondateur, `ecoles/${E}/communiques`))));
 
+// Fin d'année
+const delib = { annee: '2026-2027', decisions: { e1: { decision: 'admis' } } };
+await t('direction : enregistre une délibération', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/deliberations/c1`), delib)));
+await t('secrétariat : ne délibère pas', assertFails(setDoc(doc(secr, `ecoles/${E}/deliberations/c2`), delib)));
+await t('enseignant : ne délibère pas', assertFails(setDoc(doc(prof, `ecoles/${E}/deliberations/c1`), delib)));
+await t('enseignant : lit la délibération', assertSucceeds(getDoc(doc(prof, `ecoles/${E}/deliberations/c1`))));
+await t('parent : ne lit pas les délibérations', assertFails(getDoc(doc(parent, `ecoles/${E}/deliberations/c1`))));
+await t('direction : archive une note', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/annees/2026-2027/notes/n1`), { eleveId: 'e1', classeId: 'c1', valeur: 8, sur: 10 })));
+await t('direction : archive une feuille de présence', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/annees/2026-2027/presences/p1`), { classeId: 'c1' })));
+await t('direction : supprime une feuille de présence', assertSucceeds(deleteDoc(doc(admin, `ecoles/${E}/annees/2026-2027/presences/p1`))));
+await t('parent : lit les archives de son enfant', assertSucceeds(getDoc(doc(parent, `ecoles/${E}/annees/2026-2027/notes/n1`))));
+await t('secrétariat : ne modifie pas les archives', assertFails(setDoc(doc(secr, `ecoles/${E}/annees/2026-2027/notes/n2`), { eleveId: 'e1' })));
+await t('enseignant : ne supprime pas une feuille de présence', assertFails(deleteDoc(doc(prof, `ecoles/${E}/presences/x`))));
+await t("direction : passe un élève et reporte l'arriéré", assertSucceeds(updateDoc(doc(admin, `ecoles/${E}/eleves/e1`), { classeId: 'c2', anneePassage: '2026-2027', arriere: 40, redoublant: false })));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

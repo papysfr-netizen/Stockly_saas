@@ -135,7 +135,7 @@ class _ImpayesTabState extends ConsumerState<_ImpayesTab> {
     return AsyncView(ref.watch(elevesProvider(_classeId)), (List<Eleve> eleves) {
       final lignes = [
         for (final e in eleves)
-          (eleve: e, reste: resteAPayer(frais[e.classeId] ?? 0, parEleve[e.id] ?? const [])),
+          (eleve: e, reste: resteAPayer((frais[e.classeId] ?? 0) + e.arriere, parEleve[e.id] ?? const [])),
       ].where((l) => l.reste > 0).toList()
         ..sort((a, b) => b.reste.compareTo(a.reste));
       final total = lignes.fold<double>(0, (s, l) => s + l.reste);

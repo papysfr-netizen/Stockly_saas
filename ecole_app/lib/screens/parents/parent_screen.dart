@@ -44,7 +44,7 @@ class _CarteEnfant extends ConsumerWidget {
     final paiements = ref.watch(paiementsProvider(eleveId)).valueOrNull ?? const [];
     final absences = ref.watch(absencesEleveProvider(eleveId)).valueOrNull ?? const [];
     final devise = ref.watch(ecoleProvider).valueOrNull?.devise ?? 'USD';
-    final reste = resteAPayer(classe?.fraisScolarite ?? 0, paiements);
+    final reste = resteAPayer((classe?.fraisScolarite ?? 0) + eleve.arriere, paiements);
 
     return Card(
       child: ListTile(

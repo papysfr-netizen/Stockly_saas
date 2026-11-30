@@ -53,6 +53,18 @@ test('filtre par élèves', () => {
   assert.deepEqual(r.aRelancer.map((l) => l.eleveId), ['b']);
 });
 
+test("l'arriéré des années précédentes s'ajoute aux frais", () => {
+  const r = calculerRelances({
+    ecole: {}, classes: [{ id: 'c', fraisScolarite: 100 }],
+    paiements: [{ eleveId: 'a', montant: 100 }, { eleveId: 'b', montant: 100 }],
+    eleves: [
+      { id: 'a', classeId: 'c', parentTelephone: '0812345678', arriere: 40 },
+      { id: 'b', classeId: 'c', parentTelephone: '0812345679' },
+    ],
+  });
+  assert.deepEqual(r.aRelancer.map((l) => [l.eleveId, l.reste]), [['a', 40]]);
+});
+
 function fauxFetch(capture, ok = true) {
   return async (url, opts) => {
     capture.url = url; capture.body = new URLSearchParams(opts.body); capture.auth = opts.headers.Authorization;

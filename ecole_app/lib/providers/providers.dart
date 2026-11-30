@@ -9,6 +9,7 @@ import '../data/auth_repository.dart';
 import '../data/rappel_repository.dart';
 import '../data/school_repository.dart';
 import '../models/communique.dart';
+import '../models/deliberation.dart';
 import '../models/document_ecole.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
@@ -148,3 +149,7 @@ final enLigneProvider = StreamProvider<bool>((ref) => ref.watch(schoolRepoProvid
 /// Communiqués de l'école (tous).
 final communiquesProvider =
     StreamProvider<List<Communique>>((ref) => ref.watch(schoolRepoProvider).communiques());
+
+/// Délibérations de l'année, par classe.
+final deliberationsProvider =
+    StreamProvider<Map<String, Deliberation>>((ref) => ref.watch(schoolRepoProvider).deliberations());

@@ -55,7 +55,7 @@ function calculerRelances({ eleves, classes, paiements, derniersRappels = {}, ec
   for (const e of eleves) {
     if (e.actif === false || (filtre && !filtre.has(e.id))) continue;
     const classe = classeParId[e.classeId];
-    const reste = Math.max(0, Number(classe?.fraisScolarite || 0) - (paye[e.id] || 0));
+    const reste = Math.max(0, Number(classe?.fraisScolarite || 0) + Number(e.arriere || 0) - (paye[e.id] || 0));
     if (reste <= 0) continue;
     const telephone = normaliserTelephone(e.parentTelephone, ecole.indicatif || '+243');
     const ligne = { eleveId: e.id, telephone, reste };

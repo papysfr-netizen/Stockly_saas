@@ -37,9 +37,9 @@ class DashboardScreen extends ConsumerWidget {
       paiementsParEleve.putIfAbsent(p.eleveId, () => []).add(p);
     }
     final totalEncaisse = paiements.fold<double>(0, (s, p) => s + p.montant);
-    final totalAttendu = eleves.fold<double>(0, (s, e) => s + (fraisParClasse[e.classeId] ?? 0));
+    final totalAttendu = eleves.fold<double>(0, (s, e) => s + (fraisParClasse[e.classeId] ?? 0) + e.arriere);
     final impayes = eleves.fold<double>(
-        0, (s, e) => s + resteAPayer(fraisParClasse[e.classeId] ?? 0, paiementsParEleve[e.id] ?? const []));
+        0, (s, e) => s + resteAPayer((fraisParClasse[e.classeId] ?? 0) + e.arriere, paiementsParEleve[e.id] ?? const []));
 
     final now = DateTime.now();
     final moisEncaisse = paiements

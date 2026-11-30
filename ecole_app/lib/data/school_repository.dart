@@ -1,11 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/format.dart';
 import '../core/hors_ligne.dart';
+import '../services/fin_annee.dart';
 import '../core/programme_rdc.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
 import '../models/communique.dart';
+import '../models/deliberation.dart';
 import '../models/document_ecole.dart';
 import '../models/ecole.dart';
 import '../models/emploi_du_temps.dart';
@@ -66,6 +68,79 @@ class SchoolRepository {
   /// travaille sur sa copie locale (pas de réseau).
   Stream<bool> enLigne() =>
       _ecole.snapshots(includeMetadataChanges: true).map((s) => !s.metadata.isFromCache);
+
+  // ---------- Fin d'année ----------
+  Stream<Map<String, Deliberation>> deliberations() => _col('deliberations')
+      .snapshots()
+      .map((s) => {for (final d in s.docs) d.id: Deliberation.fromDoc(d)});
+
+  Future<void> enregistrerDeliberation(Deliberation d) => _col('deliberations')
+      .doc(d.classeId)
+      .set({...d.toMap(), 'date': FieldValue.serverTimestamp()});
+
+  /// Collections de l'année archivées à la clôture (sous annees/{annee}/…).
+  static const collectionsAnnuelles = [
+    'notes', 'comportements', 'presences', 'absences', 'paiements', 'rappels', 'deliberations',
+  ];
+
+  /// Clôture l'année : passage des élèves, report des arriérés, archivage
+  /// des données de l'année, nouvelle année scolaire.
+  /// Peut être relancée après une coupure : un élève déjà traité
+  /// (anneePassage = [annee]) n'est pas déplacé une seconde fois, et
+  /// l'archivage reprend où il s'était arrêté.
+  Future<void> cloturerAnnee({
+    required String annee,
+    required String nouvelleAnnee,
+    required List<Mouvement> mouvements,
+    required Map<String, double> arrieres,
+    void Function(String etape)? progression,
+  }) async {
+    // 1. Élèves : classe, sortie, arriéré.
+    progression?.call('Passage des élèves…');
+    final dejaFaits = {
+      for (final d in (await _col('eleves').where('anneePassage', isEqualTo: annee).get()).docs) d.id,
+    };
+    final aFaire = mouvements.where((m) => !dejaFaits.contains(m.eleve.id)).toList();
+    for (var i = 0; i < aFaire.length; i += 400) {
+      final b = _db.batch();
+      for (final m in aFaire.skip(i).take(400)) {
+        b.update(_col('eleves').doc(m.eleve.id), {
+          'anneePassage': annee,
+          'arriere': arrieres[m.eleve.id] ?? 0,
+          ...switch (m) {
+            Passe(:final vers) => {'classeId': vers, 'redoublant': false},
+            Redouble() => {'redoublant': true},
+            Sort(:final motif) => {'actif': false, 'sortie': motif},
+          },
+        });
+      }
+      await b.commit();
+    }
+
+    // 2. Archivage des données de l'année.
+    for (final col in collectionsAnnuelles) {
+      progression?.call('Archivage : $col…');
+      while (true) {
+        final docs = (await _col(col).limit(200).get()).docs;
+        if (docs.isEmpty) break;
+        final b = _db.batch();
+        for (final d in docs) {
+          b.set(_ecole.collection('annees').doc(annee).collection(col).doc(d.id), d.data());
+          b.delete(d.reference);
+        }
+        await b.commit();
+      }
+    }
+
+    // 3. Nouvelle année.
+    progression?.call('Nouvelle année scolaire…');
+    await _ecole.collection('annees').doc(annee).set({
+      'annee': annee,
+      'cloturee': FieldValue.serverTimestamp(),
+      'eleves': mouvements.length,
+    });
+    await _ecole.update({'anneeScolaire': nouvelleAnnee});
+  }
 
   // ---------- Communiqués ----------
   Stream<List<Communique>> communiques() => _col('communiques').snapshots().map((s) =>

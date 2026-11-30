@@ -130,10 +130,13 @@ List<Matiere> branchesEchouees({
     ];
 
 /// Décision de fin d'année proposée (à valider par le conseil de classe).
-String decisionProposee(SystemeEvaluation s, double? scoreAnnuel, int nbEchecs) {
+String decisionProposee(SystemeEvaluation s, double? scoreAnnuel, int nbEchecs, {Cycle cycle = Cycle.secondaire}) {
   if (scoreAnnuel == null) return '-';
   if (scoreAnnuel < seuilReussite(s)) return 'Ajourné(e)';
-  if (nbEchecs > 0) return 'Repêchage ($nbEchecs branche${nbEchecs > 1 ? 's' : ''})';
+  // Pas de repêchage au primaire dans le calendrier officiel.
+  if (nbEchecs > 0 && cycle == Cycle.secondaire) {
+    return 'Repêchage ($nbEchecs branche${nbEchecs > 1 ? 's' : ''})';
+  }
   return 'Admis(e) en classe supérieure';
 }
 

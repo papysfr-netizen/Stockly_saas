@@ -7,6 +7,9 @@ import 'package:image/image.dart' as img;
 import '../core/evaluation.dart';
 import '../core/format.dart';
 import '../data/school_repository.dart';
+import '../models/deliberation.dart';
+import '../services/calculs.dart';
+import '../services/fin_annee.dart';
 import '../models/app_user.dart';
 import '../models/remplacement.dart';
 import '../models/scolarite.dart';
@@ -222,6 +225,32 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
 
   // ---- Paiements : soldés, partiels, rien payé
   var recu = 0;
+  // ---- Délibération d'exemple (2e humanité), calculée sur les notes saisies :
+  // décisions proposées ; le premier repêchage est déjà tranché (note fictive).
+  {
+    final repo = SchoolRepository(db, ecoleDemo);
+    final matieres = await repo.matieres('h2S').first;
+    final notes = await repo.notesClasse('h2S').first;
+    final ev = Evaluations(notes);
+    final codes = [for (final p in periodesPour(SystemeEvaluation.rdc, Cycle.secondaire)) p.code];
+    final decisions = <String, DecisionEleve>{};
+    var premierRepechage = true;
+    for (final id in eleves['h2S']!) {
+      final score = scoreEleve(systeme: SystemeEvaluation.rdc, eleveId: id, matieres: matieres, codes: codes, ev: ev);
+      final echecs = branchesEchouees(systeme: SystemeEvaluation.rdc, eleveId: id, matieres: matieres, codes: codes, ev: ev);
+      var d = proposerDecision(Cycle.secondaire, score, [for (final m in echecs) m.id]);
+      if (d == null) continue;
+      if (d.decision == Decision.repechage && premierRepechage) {
+        premierRepechage = false;
+        final sur = {for (final m in matieres) m.id: m.maxima * 2};
+        d = d.copier(notesRepechage: {for (final b in d.branches) b: (sur[b]! * 0.62).roundToDouble()});
+        d = d.copier(finale: decisionApresRepechage(d, sur));
+      }
+      decisions[id] = d;
+    }
+    await repo.enregistrerDeliberation(Deliberation(classeId: 'h2S', annee: '2026-2027', decisions: decisions));
+  }
+
   final modes = ['Espèces', 'M-Pesa', 'Airtel Money', 'Orange Money'];
   for (final c in classes.entries) {
     final frais = (c.value['fraisScolarite'] as int).toDouble();

@@ -112,7 +112,7 @@ class _InfosTab extends ConsumerWidget {
       ),
       const SizedBox(height: 8),
       AsyncView(paiements, (List<Paiement> list) {
-        final frais = classe?.fraisScolarite ?? 0;
+        final frais = (classe?.fraisScolarite ?? 0) + eleve.arriere;
         final reste = resteAPayer(frais, list);
         final paye = list.fold<double>(0, (s, p) => s + p.montant);
         return Column(children: [
@@ -125,6 +125,9 @@ class _InfosTab extends ConsumerWidget {
                 LinearProgressIndicator(value: frais == 0 ? 0 : (paye / frais).clamp(0, 1), minHeight: 8),
                 const SizedBox(height: 8),
                 Text('Payé : ${m(paye)} / ${m(frais)}'),
+                if (eleve.arriere > 0)
+                  Text('dont arriéré des années précédentes : ${m(eleve.arriere)}',
+                      style: Theme.of(context).textTheme.bodySmall),
                 Row(children: [
                   Expanded(
                     child: Text('Reste : ${m(reste)}',

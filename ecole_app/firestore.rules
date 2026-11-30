@@ -136,6 +136,7 @@ service cloud.firestore {
       match /presences/{id} {
         allow read: if isStaff(ecoleId);
         allow create, update: if teaches(ecoleId, request.resource.data.classeId);
+        allow delete: if isAdmin(ecoleId); // archivage à la clôture de l'année
       }
       // Fiches d'absence issues de l'appel.
       match /absences/{id} {
@@ -159,7 +160,25 @@ service cloud.firestore {
       // par la Cloud Function (Admin SDK) ; l'application ne trace que les manuels.
       match /rappels/{id} {
         allow read: if isGestion(ecoleId);
+        allow delete: if isAdmin(ecoleId); // archivage à la clôture de l'année
         allow create: if isGestion(ecoleId) && request.resource.data.mode == 'manuel';
+      }
+      // Délibérations de fin d'année (une par classe) : décisions du conseil
+      // de classe, lues par le personnel, enregistrées par la direction.
+      match /deliberations/{classeId} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      // Archives des années clôturées : écrites par la direction à la
+      // clôture ; le personnel les consulte, un parent ce qui concerne son enfant.
+      match /annees/{annee} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isAdmin(ecoleId);
+        match /{col}/{id} {
+          allow read: if isStaff(ecoleId)
+            || (resource.data.get('eleveId', '') != '' && isParentOf(ecoleId, resource.data.eleveId));
+          allow write: if isAdmin(ecoleId);
+        }
       }
       // Communiqués aux parents : lus par toute l'école ; publiés par la
       // direction et le secrétariat (toute l'école ou une classe) ou par un
