@@ -18,6 +18,8 @@ import '../emploi_du_temps/emploi_du_temps_screen.dart';
 import '../paiements/rappels_actions.dart';
 import 'eleve_form_screen.dart';
 import '../messages/messages_screen.dart';
+import '../paiements/situation_frais.dart';
+import '../../models/frais.dart';
 
 /// Fiche élève : utilisée par le personnel et par les parents (lecture seule).
 class EleveDetailScreen extends ConsumerWidget {
@@ -97,7 +99,8 @@ class _InfosTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider);
-    final devise = ref.watch(ecoleProvider).valueOrNull?.devise ?? 'USD';
+    final ecole = ref.watch(ecoleProvider).valueOrNull;
+    final devise = ecole?.devise ?? 'USD';
     final classes = ref.watch(toutesClassesProvider).valueOrNull ?? const [];
     final classe = classes.where((c) => c.id == eleve.classeId).firstOrNull;
     final paiements = ref.watch(paiementsProvider(eleve.id));
@@ -134,6 +137,17 @@ class _InfosTab extends ConsumerWidget {
                 if (eleve.arriere > 0)
                   Text('dont arriéré des années précédentes : ${m(eleve.arriere)}',
                       style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SituationFraisVue(
+                  lignes: situationFrais(
+                    rubriques: ecole?.rubriques ?? const [],
+                    montants: classe?.montants ?? const {},
+                    paiements: list,
+                    arriere: eleve.arriere,
+                  ),
+                  devise: ecole?.devise ?? 'USD',
+                  jour: DateTime.now(),
+                ),
                 Row(children: [
                   Expanded(
                     child: Text('Reste : ${m(reste)}',

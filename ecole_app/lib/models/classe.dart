@@ -8,7 +8,12 @@ class Classe {
   final Cycle cycle;
   final String niveau;
   final String section; // option / section au secondaire (ex. Scientifique, Commerciale)
+  /// Total des frais de l'année (somme de [montants] quand l'école a des
+  /// rubriques).
   final double fraisScolarite;
+
+  /// Montant de chaque rubrique de frais pour cette classe.
+  final Map<String, double> montants;
   final String? enseignantPrincipalId;
 
   const Classe({
@@ -18,6 +23,7 @@ class Classe {
     this.niveau = '',
     this.section = '',
     this.fraisScolarite = 0,
+    this.montants = const {},
     this.enseignantPrincipalId,
   });
 
@@ -30,6 +36,9 @@ class Classe {
       niveau: m['niveau'] ?? '',
       section: m['section'] ?? '',
       fraisScolarite: readDouble(m['fraisScolarite']),
+      montants: {
+        for (final e in ((m['montants'] as Map?) ?? const {}).entries) e.key as String: readDouble(e.value),
+      },
       enseignantPrincipalId: m['enseignantPrincipalId'],
     );
   }
@@ -40,6 +49,7 @@ class Classe {
         'niveau': niveau,
         'section': section,
         'fraisScolarite': fraisScolarite,
+        if (montants.isNotEmpty) 'montants': montants,
         'enseignantPrincipalId': enseignantPrincipalId,
       };
 

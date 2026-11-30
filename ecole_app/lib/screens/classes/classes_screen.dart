@@ -55,6 +55,13 @@ Future<void> editerClasse(BuildContext context, WidgetRef ref, [Classe? classe])
   final niveau = TextEditingController(text: classe?.niveau);
   final section = TextEditingController(text: classe?.section);
   final frais = TextEditingController(text: classe == null ? '' : formatPoints(classe.fraisScolarite));
+  final ecole = ref.read(ecoleProvider).valueOrNull;
+  final rubriques = ecole?.rubriques ?? const [];
+  final parRubrique = {
+    for (final r in rubriques)
+      r.id: TextEditingController(text: classe?.montants[r.id] == null ? '' : formatPoints(classe!.montants[r.id])),
+  };
+  double lire(TextEditingController t) => double.tryParse(t.text.replaceAll(',', '.').replaceAll(' ', '')) ?? 0;
   var cycle = classe?.cycle ?? Cycle.primaire;
   final ok = await showDialog<bool>(
     context: context,
@@ -98,12 +105,26 @@ Future<void> editerClasse(BuildContext context, WidgetRef ref, [Classe? classe])
                         labelText: 'Section / option', hintText: 'Scientifique, Commerciale, Pédagogique…')),
               ],
               const SizedBox(height: 12),
-              TextFormField(
-                controller: frais,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'Frais scolaires annuels (minerval et frais connexes)'),
-                validator: (v) => double.tryParse((v ?? '').replaceAll(',', '.')) == null ? 'Montant invalide' : null,
-              ),
+              if (rubriques.isEmpty)
+                TextFormField(
+                  controller: frais,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Frais scolaires annuels (minerval et frais connexes)'),
+                  validator: (v) => double.tryParse((v ?? '').replaceAll(',', '.')) == null ? 'Montant invalide' : null,
+                )
+              else ...[
+                Text('Frais de la classe (${ecole!.devise})', style: Theme.of(c).textTheme.titleSmall),
+                for (final r in rubriques)
+                  TextFormField(
+                    controller: parRubrique[r.id],
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: r.nom, hintText: '0'),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                const SizedBox(height: 6),
+                Text('Total annuel : ${formatMontant(parRubrique.values.fold<double>(0, (s, t) => s + lire(t)), devise: ecole.devise)}',
+                    style: const TextStyle(fontWeight: FontWeight.bold)),
+              ],
             ]),
           ),
         ),
@@ -127,7 +148,10 @@ Future<void> editerClasse(BuildContext context, WidgetRef ref, [Classe? classe])
           cycle: cycle,
           niveau: niveau.text.trim(),
           section: cycle == Cycle.secondaire ? section.text.trim() : '',
-          fraisScolarite: double.parse(frais.text.replaceAll(',', '.')),
+          fraisScolarite: rubriques.isEmpty
+              ? double.parse(frais.text.replaceAll(',', '.'))
+              : parRubrique.values.fold<double>(0, (s, t) => s + lire(t)),
+          montants: {for (final r in rubriques) r.id: lire(parRubrique[r.id]!)},
           enseignantPrincipalId: classe?.enseignantPrincipalId,
         )),
     succes: 'Classe enregistrée',

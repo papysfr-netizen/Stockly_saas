@@ -30,6 +30,16 @@ class Paiement {
 
   /// N° de transaction Mobile Money ou de virement (vide en espèces).
   final String reference;
+
+  /// Rubrique de frais payée (nulle : répartition automatique).
+  final String? rubriqueId;
+
+  /// Devise du versement et montant versé dans cette devise ; [montant] est
+  /// toujours exprimé dans la devise de l'école, au [taux] du jour
+  /// (francs congolais pour 1 dollar).
+  final String devise;
+  final double? montantVerse;
+  final double taux;
   final DateTime date;
   final String recuNumero;
   final String encaissePar;
@@ -43,6 +53,10 @@ class Paiement {
     this.motif = 'Frais de scolarité',
     this.mode = 'Espèces',
     this.reference = '',
+    this.rubriqueId,
+    this.devise = '',
+    this.montantVerse,
+    this.taux = 0,
     this.recuNumero = '',
     this.encaissePar = '',
   });
@@ -57,6 +71,10 @@ class Paiement {
       motif: m['motif'] ?? '',
       mode: m['mode'] ?? '',
       reference: m['reference'] ?? '',
+      rubriqueId: m['rubriqueId'],
+      devise: m['devise'] ?? '',
+      montantVerse: (m['montantVerse'] as num?)?.toDouble(),
+      taux: (m['taux'] as num?)?.toDouble() ?? 0,
       date: readDate(m['date']) ?? DateTime.now(),
       recuNumero: m['recuNumero'] ?? '',
       encaissePar: m['encaissePar'] ?? '',
@@ -70,6 +88,10 @@ class Paiement {
         'motif': motif,
         'mode': mode,
         if (reference.isNotEmpty) 'reference': reference,
+        if (rubriqueId != null) 'rubriqueId': rubriqueId,
+        if (devise.isNotEmpty) 'devise': devise,
+        if (montantVerse != null) 'montantVerse': montantVerse,
+        if (taux > 0) 'taux': taux,
         'date': Timestamp.fromDate(date),
         'recuNumero': recuNumero,
         'encaissePar': encaissePar,

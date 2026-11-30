@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models/eleve.dart';
+import '../../models/frais.dart';
 import '../../models/scolarite.dart';
 import '../../providers/providers.dart';
 import '../../services/calculs.dart';
@@ -95,7 +96,8 @@ class _JournalTabState extends ConsumerState<_JournalTab> {
                       return Card(
                         child: ListTile(
                           title: Text(e?.nomComplet ?? 'Élève retiré'),
-                          subtitle: Text('${formatDate(p.date)} · ${p.motif} · ${p.mode}${p.reference.isEmpty ? '' : ' (${p.reference})'} · ${p.recuNumero}'),
+                          subtitle: Text('${formatDate(p.date)} · ${p.motif} · ${p.mode}${p.reference.isEmpty ? '' : ' (${p.reference})'} · ${p.recuNumero}'
+                              '${detailVersement(p, devise).isEmpty ? '' : '\nVersé : ${detailVersement(p, devise)}'}'),
                           trailing: Text(formatMontant(p.montant, devise: devise),
                               style: const TextStyle(fontWeight: FontWeight.bold)),
                           onTap: e == null ? null : () => imprimerRecu(ref, e, p),
@@ -118,11 +120,15 @@ class _ImpayesTab extends ConsumerStatefulWidget {
 
 class _ImpayesTabState extends ConsumerState<_ImpayesTab> {
   String? _classeId;
+  bool _retardSeulement = false;
 
   @override
   Widget build(BuildContext context) {
-    final devise = ref.watch(ecoleProvider).valueOrNull?.devise ?? 'USD';
+    final ecole = ref.watch(ecoleProvider).valueOrNull;
+    final devise = ecole?.devise ?? 'USD';
     final classes = ref.watch(toutesClassesProvider).valueOrNull ?? const [];
+    final classeParId = {for (final c in classes) c.id: c};
+    final jour = DateTime.now();
     final frais = {for (final c in classes) c.id: c.fraisScolarite};
     final nomsClasses = {for (final c in classes) c.id: c.nom};
     final paiements = ref.watch(paiementsProvider(null)).valueOrNull ?? const <Paiement>[];
@@ -133,10 +139,17 @@ class _ImpayesTabState extends ConsumerState<_ImpayesTab> {
     final rappels = ref.watch(derniersRappelsProvider).valueOrNull ?? const <String, DateTime>{};
 
     return AsyncView(ref.watch(elevesProvider(_classeId)), (List<Eleve> eleves) {
+      // Retard : une catégorie de frais (ou l'arriéré) non soldée après sa date limite.
+      double retardDe(Eleve e) => situationFrais(
+            rubriques: ecole?.rubriques ?? const [],
+            montants: classeParId[e.classeId]?.montants ?? const {},
+            paiements: parEleve[e.id] ?? const [],
+            arriere: e.arriere,
+          ).where((l) => l.enRetard(jour)).fold<double>(0, (s, l) => s + l.reste);
       final lignes = [
         for (final e in eleves)
-          (eleve: e, reste: resteAPayer((frais[e.classeId] ?? 0) + e.arriere, parEleve[e.id] ?? const [])),
-      ].where((l) => l.reste > 0).toList()
+          (eleve: e, reste: resteAPayer((frais[e.classeId] ?? 0) + e.arriere, parEleve[e.id] ?? const []), retard: retardDe(e)),
+      ].where((l) => l.reste > 0 && (!_retardSeulement || l.retard > 0)).toList()
         ..sort((a, b) => b.reste.compareTo(a.reste));
       final total = lignes.fold<double>(0, (s, l) => s + l.reste);
 
@@ -153,6 +166,12 @@ class _ImpayesTabState extends ConsumerState<_ImpayesTab> {
             onChanged: (v) => setState(() => _classeId = v),
           ),
         ),
+        if ((ecole?.rubriques ?? const []).isNotEmpty || eleves.any((e) => e.arriere > 0))
+          FilterChip(
+            label: const Text('En retard seulement (date limite dépassée)'),
+            selected: _retardSeulement,
+            onSelected: (v) => setState(() => _retardSeulement = v),
+          ),
         Text('${lignes.length} élève(s) · ${formatMontant(total, devise: devise)} à recouvrer',
             style: Theme.of(context).textTheme.titleMedium),
         Padding(
@@ -201,6 +220,7 @@ class _ImpayesTabState extends ConsumerState<_ImpayesTab> {
                         subtitle: Text([
                           nomsClasses[l.eleve.classeId] ?? '',
                           if (l.eleve.parentTelephone.isNotEmpty) 'Tél. ${l.eleve.parentTelephone}',
+                          if (l.retard > 0) 'En retard : ${formatMontant(l.retard, devise: devise)}',
                           if (rappels[l.eleve.id] != null) 'Relancé le ${formatDate(rappels[l.eleve.id])}',
                         ].join(' · ')),
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [

@@ -263,6 +263,15 @@ await t("secrétariat : invite le parent (acceptation)", assertSucceeds(setDoc(d
 await t('secrétariat : supprime la demande acceptée', assertSucceeds(deleteDoc(doc(secr, 'demandesAcces/vis'))));
 await t('direction : désactive le code', assertSucceeds(deleteDoc(doc(admin, 'codesInscription/ABCD-2345'))));
 
+// Frais : taux du jour, catégories
+await t('secrétariat : met à jour le taux du jour', assertSucceeds(updateDoc(doc(secr, `ecoles/${E}`), { tauxCdf: 2850 })));
+await t("secrétariat : ne modifie pas les catégories de frais", assertFails(updateDoc(doc(secr, `ecoles/${E}`), { rubriques: [] })));
+await t("secrétariat : ne change pas le nom de l'école", assertFails(updateDoc(doc(secr, `ecoles/${E}`), { nom: 'X' })));
+await t('taux négatif refusé', assertFails(updateDoc(doc(secr, `ecoles/${E}`), { tauxCdf: -1 })));
+await t('enseignant : ne touche pas au taux', assertFails(updateDoc(doc(prof, `ecoles/${E}`), { tauxCdf: 1 })));
+await t('direction : définit les catégories de frais', assertSucceeds(updateDoc(doc(admin, `ecoles/${E}`), { rubriques: [{ id: 'tranche1', nom: 'Minerval — 1re tranche', echeance: '2026-10-31' }] })));
+await t('secrétariat : encaisse en CDF avec rubrique', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/paiements/cdf1`), { eleveId: 'e1', classeId: 'c1', montant: 17.54, devise: 'CDF', montantVerse: 50000, taux: 2850, rubriqueId: 'tranche1' })));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

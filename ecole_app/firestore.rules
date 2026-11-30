@@ -103,7 +103,10 @@ service cloud.firestore {
     match /ecoles/{ecoleId} {
       allow read: if memberOf(ecoleId);
       allow create: if signedIn() && request.resource.data.proprietaire == request.auth.uid;
-      allow update: if isAdmin(ecoleId) && request.resource.data.proprietaire == resource.data.proprietaire;
+      allow update: if (isAdmin(ecoleId) && request.resource.data.proprietaire == resource.data.proprietaire)
+        // Le secrétariat (caisse) met à jour le taux du jour.
+        || (isGestion(ecoleId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tauxCdf', 'tauxDate'])
+            && request.resource.data.tauxCdf is number && request.resource.data.tauxCdf >= 0);
 
       match /classes/{id} {
         allow read: if memberOf(ecoleId);

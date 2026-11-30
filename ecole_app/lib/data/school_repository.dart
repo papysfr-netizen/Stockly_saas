@@ -10,6 +10,7 @@ import '../models/communique.dart';
 import '../models/deliberation.dart';
 import '../models/demande_acces.dart';
 import '../models/document_ecole.dart';
+import '../models/frais.dart';
 import '../models/message.dart';
 import '../models/ecole.dart';
 import '../models/emploi_du_temps.dart';
@@ -32,6 +33,13 @@ class SchoolRepository {
   /// Le logo n'est jamais écrit ici (voir [majLogo]) : un enregistrement des
   /// informations ne doit pas écraser un logo changé entre-temps.
   Future<void> majEcole(Ecole e) => _ecole.set(e.toMap()..remove('logo'), SetOptions(merge: true));
+
+  /// Rubriques de frais et taux du jour (francs congolais pour 1 dollar).
+  Future<void> majFrais({List<Rubrique>? rubriques, double? tauxCdf}) => _ecole.update({
+        if (rubriques != null) 'rubriques': [for (final r in rubriques) r.toMap()],
+        if (tauxCdf != null) 'tauxCdf': tauxCdf,
+        if (tauxCdf != null) 'tauxDate': FieldValue.serverTimestamp(),
+      });
 
   /// Remplace (ou retire, avec une chaîne vide) le logo de l'école, seul.
   Future<void> majLogo(String base64) => _ecole.update({'logo': base64});
@@ -541,6 +549,10 @@ class SchoolRepository {
       motif: p.motif,
       mode: p.mode,
       reference: p.reference,
+      rubriqueId: p.rubriqueId,
+      devise: p.devise,
+      montantVerse: p.montantVerse,
+      taux: p.taux,
       date: p.date,
       recuNumero: numero,
       encaissePar: p.encaissePar,

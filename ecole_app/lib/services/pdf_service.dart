@@ -10,6 +10,7 @@ import '../core/format.dart';
 import '../models/classe.dart';
 import '../models/deliberation.dart';
 import '../models/ecole.dart';
+import '../models/frais.dart';
 import '../models/eleve.dart';
 import '../models/emploi_du_temps.dart';
 import '../models/scolarite.dart';
@@ -83,6 +84,7 @@ class PdfService {
     required Eleve eleve,
     required Classe? classe,
     required double resteAPayer,
+    List<LigneFrais> situation = const [],
   }) async {
     final doc = pw.Document(theme: await _chargerTheme());
     String m(num v) => formatMontant(v, devise: ecole.devise);
@@ -97,10 +99,22 @@ class PdfService {
           _ligne('Classe', classe?.nom ?? '-'),
           _ligne('Motif', paiement.motif),
           _ligne('Mode de paiement', paiement.mode),
+          if (detailVersement(paiement, ecole.devise).isNotEmpty)
+            _ligne('Versé', detailVersement(paiement, ecole.devise)),
           if (paiement.reference.isNotEmpty) _ligne('N° de transaction', paiement.reference),
           pw.SizedBox(height: 8),
           _ligne('Montant versé', m(paiement.montant), gras: true),
           _ligne('Reste à payer', m(resteAPayer)),
+          if (situation.where((l) => l.reste > 0).isNotEmpty) ...[
+            pw.SizedBox(height: 6),
+            pw.Text('Détail du reste :', style: const pw.TextStyle(fontSize: 9)),
+            for (final l in situation.where((l) => l.reste > 0))
+              pw.Text(
+                '  ${l.libelle} : ${m(l.reste)}'
+                '${l.echeance == null ? '' : ' (avant le ${formatDate(l.echeance!)})'}',
+                style: const pw.TextStyle(fontSize: 9),
+              ),
+          ],
           pw.Spacer(),
           pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
             pw.Text('Encaissé par : ${paiement.encaissePar}'),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/evaluation.dart';
+import 'frais.dart';
 import '../services/emploi_du_temps.dart' show plagesParDefaut;
 
 class Ecole {
@@ -48,6 +49,18 @@ class Ecole {
   /// Écrit seulement par l'activation du code, absent de toMap.
   final String codeInscription;
 
+  /// Catégories de frais (inscription, tranches, examen…). Vide : un seul
+  /// montant de frais par classe. Écrites par [SchoolRepository.majFrais].
+  final List<Rubrique> rubriques;
+
+  /// Taux du jour : francs congolais pour 1 dollar (0 = paiements dans la
+  /// seule devise de l'école). Écrit par [SchoolRepository.majFrais].
+  final double tauxCdf;
+
+  /// Devises acceptées aux encaissements et dépenses.
+  List<String> get devisesAcceptees =>
+      tauxCdf > 0 && devisesRdc.contains(devise) ? devisesRdc : [devise];
+
   Uint8List? get logoOctets {
     if (logo.isEmpty) return null;
     try {
@@ -79,6 +92,8 @@ class Ecole {
     this.enTete = '',
     this.codeEcole = '',
     this.codeInscription = '',
+    this.rubriques = const [],
+    this.tauxCdf = 0,
   });
 
   /// Jours de cours : 1 = lundi … 5 ou 6.
@@ -105,6 +120,10 @@ class Ecole {
       enTete: m['enTete'] ?? '',
       codeEcole: m['codeEcole'] ?? '',
       codeInscription: m['codeInscription'] ?? '',
+      rubriques: [
+        for (final r in (m['rubriques'] as List?) ?? const []) Rubrique.fromMap(Map<String, dynamic>.from(r as Map)),
+      ],
+      tauxCdf: (m['tauxCdf'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -147,5 +166,7 @@ class Ecole {
         enTete: enTete ?? this.enTete,
         codeEcole: codeEcole ?? this.codeEcole,
         codeInscription: codeInscription,
+        rubriques: rubriques,
+        tauxCdf: tauxCdf,
       );
 }

@@ -17,6 +17,7 @@ import '../../services/rappels.dart';
 import '../../widgets/common.dart';
 import 'import_card.dart';
 import '../demandes/demandes_screen.dart';
+import 'frais_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -60,6 +61,7 @@ class SettingsScreen extends ConsumerWidget {
       ),
       if (me.isAdmin && ecole != null) ...[
         const ImportCard(),
+        FraisCard(ecole: ecole),
         CodeInscriptionCard(ecole: ecole),
         _EcoleCard(ecole: ecole),
         const _ComptesCard(),
