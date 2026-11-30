@@ -244,6 +244,23 @@ flutter run            # mobile
 flutter run -d chrome  # web
 ```
 
+## Mise en ligne automatique (GitHub → Firebase)
+
+Le fichier `.github/workflows/deploy-ecole.yml` (à la racine du dépôt) teste, construit et publie l'application à chaque
+mise à jour de la branche `main` touchant `ecole_app/` : site sur https://gestion-ecole-2e2e8.web.app, règles de sécurité
+et index Firestore. Lancement manuel : onglet **Actions → Publier Gestion École → Run workflow**.
+
+Une seule fois :
+1. **Clé** : console Firebase → ⚙️ Paramètres du projet → Comptes de service → *Générer une nouvelle clé privée* (fichier JSON).
+2. **Droits** : console Google Cloud → IAM → crayon sur le compte `firebase-adminsdk-…` → *Ajouter un rôle* → **Administrateur Firebase**.
+3. **Secret GitHub** : dépôt → Settings → Secrets and variables → Actions → *New repository secret*,
+   nom `FIREBASE_SERVICE_ACCOUNT`, valeur = tout le contenu du fichier JSON. Puis supprimer le fichier du téléphone/ordinateur.
+
+Sans ce secret, les tests et la construction tournent mais rien n'est publié. Les Cloud Functions (SMS/WhatsApp
+automatiques) ne sont pas publiées : elles demandent le forfait Blaze.
+
+Sur Android, ouvrir le site dans Chrome → ⋮ → **Installer l'application** : une icône « Gestion École » apparaît sur l'écran d'accueil.
+
 ## Tests
 
 ```bash
