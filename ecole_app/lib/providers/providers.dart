@@ -8,6 +8,7 @@ import '../core/telephone.dart';
 import '../data/auth_repository.dart';
 import '../data/rappel_repository.dart';
 import '../data/school_repository.dart';
+import '../models/communique.dart';
 import '../models/document_ecole.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
@@ -143,3 +144,7 @@ final documentsProvider =
 
 /// Connexion au serveur (faux = hors connexion, saisies mises en attente).
 final enLigneProvider = StreamProvider<bool>((ref) => ref.watch(schoolRepoProvider).enLigne());
+
+/// Communiqués de l'école (tous).
+final communiquesProvider =
+    StreamProvider<List<Communique>>((ref) => ref.watch(schoolRepoProvider).communiques());

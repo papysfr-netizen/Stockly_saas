@@ -174,6 +174,23 @@ await t('enseignant : modifie son document', assertSucceeds(updateDoc(doc(prof, 
 await t("enseignant : ne s'approprie pas un document", assertFails(updateDoc(doc(prof, `ecoles/${E}/bibliotheque/b1`), { auteurUid: 'autre' })));
 await t('direction : retire un document', assertSucceeds(deleteDoc(doc(admin, `ecoles/${E}/bibliotheque/b1`))));
 
+// Communiqués
+const com = (o) => ({ titre: 'Congé', message: 'Pas de cours lundi', classeId: 'c1', auteurNom: 'X', envoyes: [], ...o });
+await t('enseignant : communiqué pour sa classe', assertSucceeds(setDoc(doc(prof, `ecoles/${E}/communiques/k1`), com({ auteurUid: 'prof' }))));
+await t("enseignant : pas de communiqué pour toute l'école", assertFails(setDoc(doc(prof, `ecoles/${E}/communiques/k2`), com({ auteurUid: 'prof', classeId: null }))));
+await t('enseignant : pas pour une autre classe', assertFails(setDoc(doc(prof, `ecoles/${E}/communiques/k3`), com({ auteurUid: 'prof', classeId: 'c2' }))));
+await t('secrétariat : communiqué à toute l\'école', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/communiques/k4`), com({ auteurUid: 'secr', classeId: null }))));
+await t('création avec envois déjà cochés refusée', assertFails(setDoc(doc(secr, `ecoles/${E}/communiques/k5`), com({ auteurUid: 'secr', envoyes: ['e1'] }))));
+await t('message vide refusé', assertFails(setDoc(doc(secr, `ecoles/${E}/communiques/k6`), com({ auteurUid: 'secr', message: '' }))));
+await t('parent : lit les communiqués', assertSucceeds(getDocs(collection(parent, `ecoles/${E}/communiques`))));
+await t('parent : ne publie pas', assertFails(setDoc(doc(parent, `ecoles/${E}/communiques/k7`), com({ auteurUid: 'parent', classeId: null }))));
+await t('parent : ne coche pas les envois', assertFails(updateDoc(doc(parent, `ecoles/${E}/communiques/k1`), { envoyes: ['e1'] })));
+await t('enseignant : coche les envois de sa classe', assertSucceeds(updateDoc(doc(prof, `ecoles/${E}/communiques/k1`), { envoyes: ['e1'] })));
+await t("enseignant : ne coche pas les envois d'un communiqué d'école", assertFails(updateDoc(doc(prof, `ecoles/${E}/communiques/k4`), { envoyes: ['e1'] })));
+await t("enseignant : ne modifie pas le communiqué d'un autre", assertFails(updateDoc(doc(prof, `ecoles/${E}/communiques/k4`), { titre: 'X' })));
+await t('secrétariat : supprime un communiqué', assertSucceeds(deleteDoc(doc(secr, `ecoles/${E}/communiques/k1`))));
+await t('autre école : pas accès aux communiqués', assertFails(getDocs(collection(fondateur, `ecoles/${E}/communiques`))));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

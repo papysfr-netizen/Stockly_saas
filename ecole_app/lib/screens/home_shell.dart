@@ -11,6 +11,7 @@ import 'enseignants/enseignants_screen.dart';
 import 'remplacements/remplacements_screen.dart';
 import 'bibliotheque/bibliotheque_screen.dart';
 import 'calendrier/calendrier_screen.dart';
+import 'communiques/communiques_screen.dart';
 import 'notes/notes_screen.dart';
 import 'paiements/paiements_screen.dart';
 import 'parents/parent_screen.dart';
@@ -39,6 +40,7 @@ List<_Section> _sectionsPour(AppUser u) => [
       if (u.canFairePresences) const _Section('Présences', Icons.fact_check_outlined, PresencesScreen()),
       if (u.canManageEleves) const _Section('Suivi des absences', Icons.person_search_outlined, SuiviAbsencesScreen()),
       if (u.isAdmin) const _Section('Enseignants', Icons.co_present_outlined, EnseignantsScreen()),
+      const _Section('Communiqués', Icons.campaign_outlined, CommuniquesScreen()),
       const _Section('Calendrier scolaire', Icons.event_note, CalendrierScreen()),
       const _Section('Bibliothèque', Icons.local_library_outlined, BibliothequeScreen()),
       const _Section('Paramètres', Icons.settings_outlined, SettingsScreen()),

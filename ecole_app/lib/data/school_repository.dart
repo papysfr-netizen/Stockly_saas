@@ -5,6 +5,7 @@ import '../core/programme_rdc.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
+import '../models/communique.dart';
 import '../models/document_ecole.dart';
 import '../models/ecole.dart';
 import '../models/emploi_du_temps.dart';
@@ -65,6 +66,21 @@ class SchoolRepository {
   /// travaille sur sa copie locale (pas de réseau).
   Stream<bool> enLigne() =>
       _ecole.snapshots(includeMetadataChanges: true).map((s) => !s.metadata.isFromCache);
+
+  // ---------- Communiqués ----------
+  Stream<List<Communique>> communiques() => _col('communiques').snapshots().map((s) =>
+      s.docs.map(Communique.fromDoc).toList()
+        ..sort((a, b) => (b.date ?? DateTime(9999)).compareTo(a.date ?? DateTime(9999))));
+
+  Future<void> enregistrerCommunique(Communique c) => c.id.isEmpty
+      ? _col('communiques').add({...c.toMap(), 'envoyes': <String>[], 'date': FieldValue.serverTimestamp()})
+      : _col('communiques').doc(c.id).update(c.toMap());
+
+  /// Note que le communiqué est parti vers le parent de ces élèves.
+  Future<void> noterCommuniqueEnvoye(String id, List<String> eleveIds) =>
+      _col('communiques').doc(id).update({'envoyes': FieldValue.arrayUnion(eleveIds)});
+
+  Future<void> supprimerCommunique(String id) => _col('communiques').doc(id).delete();
 
   // ---------- Bibliothèque numérique ----------
   Stream<List<DocumentEcole>> documents() => _col('bibliotheque').snapshots().map((s) =>

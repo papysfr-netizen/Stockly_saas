@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import 'package:image/image.dart' as img;
 
 import '../core/evaluation.dart';
@@ -106,6 +107,21 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
       'date': Timestamp.fromDate(DateTime(2026, 11, 20 + jour++)),
     });
   }
+
+  // ---- Communiqués
+  await e.collection('communiques').add({
+    'titre': 'Examens du 1er trimestre', 'classeId': null, 'auteurUid': 'u-direction', 'auteurNom': 'Mme Nsimba (préfète)',
+    'message': 'Chers parents, les examens du 1er trimestre auront lieu du jeudi 10 au jeudi 17 décembre 2026. '
+        'La proclamation des résultats est prévue le mardi 22 décembre. Les bulletins seront remis aux parents '
+        'en ordre de paiement. Merci de veiller à la ponctualité de vos enfants.',
+    'envoyes': ['p5A-1'], 'date': Timestamp.fromDate(DateTime(2026, 11, 28)),
+  });
+  await e.collection('communiques').add({
+    'titre': 'Réunion de classe', 'classeId': 'p5A', 'auteurUid': 'u-kasongo', 'auteurNom': 'Marie KASONGO',
+    'message': 'Chers parents de la 5e année A, une réunion avec la titulaire aura lieu le samedi 5 décembre à 9 h. '
+        'Sujet : préparation des examens et suivi des devoirs.',
+    'envoyes': <String>[], 'date': Timestamp.fromDate(DateTime(2026, 11, 26)),
+  });
 
   // ---- Branches (maxima par période ; l'examen vaut le double)
   const primaire = [
@@ -219,6 +235,9 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
           'motif': 'Minerval — ${t + 1}${t == 0 ? 're' : 'e'} tranche', 'mode': modes[(i + t) % 4],
           'date': Timestamp.fromDate(date.isAfter(now) ? now : date),
           'recuNumero': 'R2026-${(++recu).toString().padLeft(5, '0')}', 'encaissePar': 'M. Kalala',
+          if (modes[(i + t) % 4] != 'Espèces')
+            'reference': '${const {'M-Pesa': 'PP', 'Airtel Money': 'CI', 'Orange Money': 'OM'}[modes[(i + t) % 4]]}'
+                '${DateFormat('yyMMdd').format(date)}.${(1000 + recu * 37 % 9000)}',
         });
       }
     }

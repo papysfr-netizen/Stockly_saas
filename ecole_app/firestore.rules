@@ -161,6 +161,33 @@ service cloud.firestore {
         allow read: if isGestion(ecoleId);
         allow create: if isGestion(ecoleId) && request.resource.data.mode == 'manuel';
       }
+      // Communiqués aux parents : lus par toute l'école ; publiés par la
+      // direction et le secrétariat (toute l'école ou une classe) ou par un
+      // enseignant pour ses classes. Le suivi des envois (liste d'élèves)
+      // peut être complété par le personnel qui envoie.
+      match /communiques/{id} {
+        function comValide(d) {
+          return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 150
+            && d.message is string && d.message.size() > 0 && d.message.size() <= 2000;
+        }
+        function peutAnnoncer(classeId) {
+          return isGestion(ecoleId) || (classeId != null && teaches(ecoleId, classeId));
+        }
+        function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        allow read: if memberOf(ecoleId);
+        allow create: if comValide(request.resource.data)
+          && request.resource.data.auteurUid == request.auth.uid
+          && request.resource.data.get('envoyes', []).size() == 0
+          && peutAnnoncer(request.resource.data.get('classeId', null));
+        allow update: if
+          (changes().hasOnly(['envoyes']) && peutAnnoncer(resource.data.get('classeId', null)))
+          || (comValide(request.resource.data)
+            && request.resource.data.auteurUid == resource.data.auteurUid
+            && (isGestion(ecoleId)
+                || (resource.data.auteurUid == request.auth.uid && peutAnnoncer(request.resource.data.get('classeId', null)))));
+        allow delete: if isGestion(ecoleId)
+          || (isStaff(ecoleId) && resource.data.auteurUid == request.auth.uid);
+      }
       // Bibliothèque numérique : des liens vers des documents, lus par toute
       // l'école. La direction et le secrétariat publient pour toute l'école ou
       // une classe ; un enseignant pour ses classes. L'auteur, la direction et

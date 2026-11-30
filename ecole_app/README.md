@@ -9,9 +9,12 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 |---|---|
 | **Tableau de bord** | Effectifs, encaissements du mois, reste à recouvrer, taux de présence du jour |
 | **Élèves & classes** | Inscriptions (matricule automatique), fiches élèves, classes par cycle, niveau et section/option, branches et maxima |
-| **Frais de scolarité** | Encaissement, reçus PDF numérotés, journal par période, liste des impayés |
+| **Frais de scolarité** | Encaissement en espèces, Mobile Money (M-Pesa, Airtel Money, Orange Money, Afrimoney) ou virement, avec n° de transaction obligatoire hors espèces ; reçus PDF numérotés, journal par période, liste des impayés |
 | **Programme national** | Bouton « Charger les branches du programme national » sur une classe : maternelle (12 activités, normes 2022) et 1re à 6e primaire (5 domaines, 13 branches, programme 2010 ; 11 en 1re-2e). Maxima proposés d'après la part officielle de chaque domaine, ajustables |
 | **Bibliothèque** | Rubrique pour tous les rôles, deux onglets. *Documents de l'école* : la direction et le secrétariat publient pour toute l'école ou une classe, chaque enseignant pour ses classes ; un document est un lien (Google Drive, Dropbox, site web), classé par catégorie (cours, exercices, épreuves, manuels, lecture) et branche ; recherche, filtres, partage par WhatsApp ; les parents voient les documents de l'école et des classes de leurs enfants. *Ministère* : programmes, guides, manuels et cahiers d'exercices officiels (edu-nc.gouv.cd) par niveau, liens vérifiés par un test |
+| **Communiqués** | La direction et le secrétariat (toute l'école ou une classe), les enseignants (leurs classes) publient un communiqué, avec des modèles (assemblée des parents, congé, proclamation, frais, réunion). Les parents le lisent dans l'application ; l'envoi part du téléphone, parent par parent (WhatsApp ou SMS, avec suivi « déjà prévenu ») ou en une fois dans un groupe WhatsApp. Les numéros des familles ne sont pas exposés |
+| **Calendrier scolaire** | Calendrier officiel 2026-2027 du MINEDU-NC intégré (périodes, examens, proclamations, congés, jours fériés, ENAFEP, TENASOSP, Examen d'État) selon les cycles de l'école ; carte « prochaines étapes » au tableau de bord et dans l'espace parent |
+| **Hors connexion** | Les données déjà consultées restent lisibles sans réseau ; l'appel, les notes, les paiements et les inscriptions sont gardés sur l'appareil et envoyés au retour de la connexion (bandeau « Hors connexion »). Sans réseau, reçus et matricules reçoivent un numéro provisoire unique |
 | **Import Excel** | Classes, branches, enseignants et élèves depuis un modèle, vérifiés avant tout enregistrement ; parents invités automatiquement |
 | **Exports Excel** | Palmarès et notes d'une classe ; impayés, recouvrement par classe et journal des encaissements |
 | **Rappels d'impayés** | SMS ou WhatsApp, un par un depuis le téléphone ou en masse via Twilio, avec historique |
@@ -126,7 +129,7 @@ Paramètres → Apparence : Automatique (selon le téléphone), Clair ou Sombre,
 | Export | Où | Contenu (une feuille par onglet) |
 |---|---|---|
 | **Palmarès et notes** | Notes & bulletins → Résultats → *Exporter* | **Palmarès** : place, matricule, élève, pourcentage par colonne (P1… T.G.), décision proposée, moyenne de la classe ; puis une feuille par période, trimestre ou semestre, et total général : points par branche (avec maxima), total, maxima, pourcentage, place, application et conduite. Maternelle : une feuille de cotes par période |
-| **Impayés** | Frais de scolarité → Impayés → *Exporter (Excel)* | **Impayés** : classe, élève, parent, téléphone, frais, payé, reste, dernier rappel ; **Par classe** : effectif, attendu, encaissé, reste, taux de recouvrement ; **Encaissements** : journal complet des reçus |
+| **Impayés** | Frais de scolarité → Impayés → *Exporter (Excel)* | **Impayés** : classe, élève, parent, téléphone, frais, payé, reste, dernier rappel ; **Par classe** : effectif, attendu, encaissé, reste, taux de recouvrement ; **Encaissements** : journal complet des reçus (mode, n° de transaction) et totaux par mode pour le rapprochement de caisse |
 
 Les nombres sont de vraies valeurs (tri, filtres, formules possibles). Seules les périodes déjà notées ont leur feuille.
 Sur le web, le fichier se télécharge ; sur téléphone, le menu de partage s'ouvre (WhatsApp, e-mail, Drive, Fichiers…).
@@ -261,5 +264,7 @@ ecoles/{ecoleId}                    nom, adresse, devise, année scolaire
   ├─ presences                      une feuille d'appel par classe et par jour
   ├─ absences                       une fiche par absence/retard (lue par les parents)
   ├─ rappels                        historique des rappels d'impayés (manuels et automatiques)
+  ├─ communiques                    communiqués aux parents (suivi des envois par élève)
+  ├─ bibliotheque                   documents partagés par lien
   └─ meta/compteurs                 numérotation des matricules et des reçus
 ```

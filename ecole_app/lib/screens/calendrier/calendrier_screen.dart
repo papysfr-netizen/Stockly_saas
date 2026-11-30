@@ -42,6 +42,18 @@ Color _couleur(BuildContext context, TypeEvenement t) {
 String _cyclesTexte(Evenement e) =>
     e.cycles.isEmpty ? '' : ' · ${e.cycles.map((c) => c.label).join(', ')}';
 
+/// « 2e période (Maternelle, Primaire, Secondaire) » plutôt que trois fois.
+String _regrouper(List<Evenement> periodes) {
+  final parTitre = <String, List<Evenement>>{};
+  for (final p in periodes) {
+    parTitre.putIfAbsent(p.titre, () => []).add(p);
+  }
+  return parTitre.entries.map((e) {
+    final cycles = [for (final p in e.value) ...p.cycles.map((c) => c.label)];
+    return cycles.isEmpty ? e.key : '${e.key} (${cycles.join(', ')})';
+  }).join(' ; ');
+}
+
 /// Carte « Calendrier scolaire » : période en cours et prochaines étapes.
 class ProchainesEtapesCard extends ConsumerWidget {
   const ProchainesEtapesCard({super.key, this.onVoirTout});
@@ -81,7 +93,7 @@ class ProchainesEtapesCard extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                'En cours : ${e.periodes.map((p) => '${p.titre}${_cyclesTexte(p)}').join(' ; ')}',
+                'En cours : ${_regrouper(e.periodes)}',
                 style: theme.textTheme.bodyMedium,
               ),
             ),
