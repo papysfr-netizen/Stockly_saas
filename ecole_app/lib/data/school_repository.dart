@@ -4,6 +4,7 @@ import '../core/programme_rdc.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
+import '../models/document_ecole.dart';
 import '../models/ecole.dart';
 import '../models/emploi_du_temps.dart';
 import '../models/remplacement.dart';
@@ -58,6 +59,17 @@ class SchoolRepository {
       .map((s) => {for (final d in s.docs) d.id: (d.data()['nom'] ?? '') as String});
 
   Future<void> supprimerMatiere(String id) => _col('matieres').doc(id).delete();
+
+  // ---------- Bibliothèque numérique ----------
+  Stream<List<DocumentEcole>> documents() => _col('bibliotheque').snapshots().map((s) =>
+      s.docs.map(DocumentEcole.fromDoc).toList()
+        ..sort((a, b) => (b.date ?? DateTime(9999)).compareTo(a.date ?? DateTime(9999))));
+
+  Future<void> enregistrerDocument(DocumentEcole d) => d.id.isEmpty
+      ? _col('bibliotheque').add({...d.toMap(), 'date': FieldValue.serverTimestamp()})
+      : _col('bibliotheque').doc(d.id).update(d.toMap());
+
+  Future<void> supprimerDocument(String id) => _col('bibliotheque').doc(id).delete();
 
   /// Ajoute à la classe les branches du modèle qui n'y sont pas encore
   /// (comparaison sans casse ni accents). Retourne le nombre ajouté.

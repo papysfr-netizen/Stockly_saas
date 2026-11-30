@@ -90,7 +90,7 @@ class _RessourcesScreenState extends ConsumerState<RessourcesScreen> {
             ]),
           ),
         ],
-      if (choix.cycle == Cycle.primaire && docs.every((d) => d.type != TypeRessource.manuel))
+      if (choix.cycle == Cycle.primaire && (int.tryParse(choix.niveau[0]) ?? 0) >= 4)
         const Padding(
           padding: EdgeInsets.all(8),
           child: Text('Le ministère ne publie en ligne les manuels de langues que de la 1re à la 3e année.'),

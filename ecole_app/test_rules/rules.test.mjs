@@ -152,6 +152,24 @@ await t('enseignant : pas accès aux notifications', assertFails(getDocs(collect
 await t('secrétariat : efface le statut d\'envoi en changeant la décision', assertSucceeds(updateDoc(doc(secr, `ecoles/${E}/remplacements/2026-11-30_c1_1_0730-0820`), { statut: 'etude', remplacantId: null, notification: null })));
 await t('secrétariat : supprime une absence', assertSucceeds(deleteDoc(doc(secr, `ecoles/${E}/absencesEnseignants/abs1`))));
 
+// Bibliothèque numérique
+const livre = (o) => ({ titre: 'Épreuve', url: 'https://drive.google.com/x', categorie: 'epreuves', classeId: 'c1', matiere: '', description: '', auteurNom: 'P', ...o });
+await t('enseignant : publie pour sa classe', assertSucceeds(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b1`), livre({ auteurUid: 'prof' }))));
+await t("enseignant : ne publie pas pour une autre classe", assertFails(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b2`), livre({ auteurUid: 'prof', classeId: 'c2' }))));
+await t("enseignant : ne publie pas pour toute l'école", assertFails(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b3`), livre({ auteurUid: 'prof', classeId: null }))));
+await t("enseignant : ne publie pas au nom d'un autre", assertFails(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b4`), livre({ auteurUid: 'admin' }))));
+await t('lien non web refusé', assertFails(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b5`), livre({ auteurUid: 'prof', url: 'javascript:alert(1)' }))));
+await t('catégorie inconnue refusée', assertFails(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b6`), livre({ auteurUid: 'prof', categorie: 'x' }))));
+await t("secrétariat : publie pour toute l'école", assertSucceeds(setDoc(doc(secr, `ecoles/${E}/bibliotheque/b7`), livre({ auteurUid: 'secr', classeId: null }))));
+await t('parent : lit la bibliothèque', assertSucceeds(getDocs(collection(parent, `ecoles/${E}/bibliotheque`))));
+await t('parent : ne publie pas', assertFails(setDoc(doc(parent, `ecoles/${E}/bibliotheque/b8`), livre({ auteurUid: 'parent', classeId: null }))));
+await t('autre école : pas accès à la bibliothèque', assertFails(getDocs(collection(fondateur, `ecoles/${E}/bibliotheque`))));
+await t("enseignant : ne modifie pas le document d'un autre", assertFails(updateDoc(doc(prof, `ecoles/${E}/bibliotheque/b7`), { titre: 'X' })));
+await t('enseignant : ne retire pas le document d\'un autre', assertFails(deleteDoc(doc(prof, `ecoles/${E}/bibliotheque/b7`))));
+await t('enseignant : modifie son document', assertSucceeds(updateDoc(doc(prof, `ecoles/${E}/bibliotheque/b1`), { titre: 'Épreuve + corrigé' })));
+await t("enseignant : ne s'approprie pas un document", assertFails(updateDoc(doc(prof, `ecoles/${E}/bibliotheque/b1`), { auteurUid: 'autre' })));
+await t('direction : retire un document', assertSucceeds(deleteDoc(doc(admin, `ecoles/${E}/bibliotheque/b1`))));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

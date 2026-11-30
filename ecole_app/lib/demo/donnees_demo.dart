@@ -86,6 +86,27 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
     await e.collection('classes').doc(c.key).set(c.value);
   }
 
+  // ---- Bibliothèque numérique (liens réels vers des documents du ministère)
+  const m = 'https://edu-nc.gouv.cd';
+  final documents = [
+    ('Règlement et calendrier scolaire 2026-2027', '$m/calendrier-scolaire', 'autre', null, '', 'u-direction',
+        'Mme Nsimba (préfète)', 'Dates des périodes, examens et congés.'),
+    ("Cahier d'exercices du degré terminal", '$m/documentation/cahier-dexercices-degre-terminal-du-primaire-5eme-et-6eme-annees-primaire/download',
+        'exercices', 'p5A', 'Mathématiques', 'u-kasongo', 'Marie KASONGO', 'Exercices à faire pour la 3e période.'),
+    ('Programme d\'éducation civique et morale', '$m/wp-content/uploads/2023/06/EDUCATION-CIVIQUE-ET-MORALE-PRIMAIRE.pdf',
+        'cours', 'p5A', 'Éducation civique et morale', 'u-kasongo', 'Marie KASONGO', ''),
+    ('Guide SVT – 2e humanité scientifique', '$m/wp-content/uploads/2022/09/MEPST_GUIDE_PE4_SVT.pdf',
+        'manuels', 'h2S', 'Biologie', 'u-direction', 'Mme Nsimba (préfète)', ''),
+  ];
+  var jour = 0;
+  for (final (titre, url, categorie, classe, matiere, auteur, nom, description) in documents) {
+    await e.collection('bibliotheque').add({
+      'titre': titre, 'url': url, 'categorie': categorie, 'classeId': classe, 'matiere': matiere,
+      'description': description, 'auteurUid': auteur, 'auteurNom': nom,
+      'date': Timestamp.fromDate(DateTime(2026, 11, 20 + jour++)),
+    });
+  }
+
   // ---- Branches (maxima par période ; l'examen vaut le double)
   const primaire = [
     ('fr', 'Français', 40), ('ca', 'Calcul', 40), ('li', 'Lingala', 20), ('sc', 'Sciences', 20),

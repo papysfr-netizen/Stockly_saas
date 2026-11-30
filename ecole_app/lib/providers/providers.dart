@@ -8,6 +8,7 @@ import '../core/telephone.dart';
 import '../data/auth_repository.dart';
 import '../data/rappel_repository.dart';
 import '../data/school_repository.dart';
+import '../models/document_ecole.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
@@ -135,3 +136,7 @@ final nomsMatieresProvider =
 
 /// Horloge (remplaçable dans les tests).
 final horlogeProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Bibliothèque numérique de l'école (tous les documents).
+final documentsProvider =
+    StreamProvider<List<DocumentEcole>>((ref) => ref.watch(schoolRepoProvider).documents());

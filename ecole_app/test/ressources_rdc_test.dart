@@ -5,7 +5,7 @@ import 'package:ecole_app/core/ressources_rdc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  // Liens relevés sur edu-nc.gouv.cd/programmes-nationaux et vérifiés
+  // Liens relevés sur edu-nc.gouv.cd (programmes nationaux, documentation) et vérifiés
   // (réponse PDF) le 30/11/2026.
   final verifies = File('test/fixtures/liens_ministere_verifies.txt')
       .readAsLinesSync()
@@ -31,6 +31,7 @@ void main() {
     expect(titres(Cycle.primaire, '1re année').where((t) => t.contains('Manuel') && t.contains('Kiswahili')),
         isEmpty);
     expect(titres(Cycle.primaire, '5e année').where((t) => t.contains('Manuel')), isEmpty);
+    expect(titres(Cycle.primaire, '5e année'), contains("Cahier d'exercices – degré terminal (5e et 6e années)"));
     expect(titres(Cycle.secondaire, '8e année (EB)'), contains('Mathématiques – 8e année EB'));
     expect(titres(Cycle.secondaire, '3e humanité'), contains('Mathématiques – 3e humanité scientifique'));
     expect(ressourcesPour(Cycle.secondaire, '1re humanité').any((d) => d.url.contains('_-PE3_MATH')), isTrue);

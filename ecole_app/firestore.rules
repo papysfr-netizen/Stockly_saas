@@ -159,6 +159,30 @@ service cloud.firestore {
         allow read: if isGestion(ecoleId);
         allow create: if isGestion(ecoleId) && request.resource.data.mode == 'manuel';
       }
+      // Bibliothèque numérique : des liens vers des documents, lus par toute
+      // l'école. La direction et le secrétariat publient pour toute l'école ou
+      // une classe ; un enseignant pour ses classes. L'auteur, la direction et
+      // le secrétariat modifient ou retirent.
+      match /bibliotheque/{id} {
+        function docValide(d) {
+          return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 200
+            && d.url is string && d.url.matches('https?://.+') && d.url.size() <= 2000
+            && d.categorie in ['cours', 'exercices', 'epreuves', 'manuels', 'lecture', 'autre'];
+        }
+        function peutPublier(classeId) {
+          return isGestion(ecoleId) || (classeId != null && teaches(ecoleId, classeId));
+        }
+        allow read: if memberOf(ecoleId);
+        allow create: if docValide(request.resource.data)
+          && request.resource.data.auteurUid == request.auth.uid
+          && peutPublier(request.resource.data.get('classeId', null));
+        allow update: if docValide(request.resource.data)
+          && request.resource.data.auteurUid == resource.data.auteurUid
+          && (isGestion(ecoleId)
+              || (resource.data.auteurUid == request.auth.uid && peutPublier(request.resource.data.get('classeId', null))));
+        allow delete: if isGestion(ecoleId)
+          || (isStaff(ecoleId) && resource.data.auteurUid == request.auth.uid);
+      }
       match /meta/{doc} {
         allow read, write: if isGestion(ecoleId);
       }

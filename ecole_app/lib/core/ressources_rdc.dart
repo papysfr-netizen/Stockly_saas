@@ -20,11 +20,11 @@ class Ressource {
   const Ressource(this.titre, this.fichier, this.type);
   final String titre;
 
-  /// Chemin sous wp-content/uploads/ du site du ministère.
+  /// Chemin sous wp-content/uploads/ du site du ministère, ou adresse complète.
   final String fichier;
   final TypeRessource type;
 
-  String get url => 'https://edu-nc.gouv.cd/wp-content/uploads/$fichier';
+  String get url => fichier.startsWith('https://') ? fichier : 'https://edu-nc.gouv.cd/wp-content/uploads/$fichier';
 }
 
 const _u22 = '2022/09/';
@@ -44,6 +44,7 @@ List<Ressource> ressourcesPour(Cycle cycle, String niveau) {
     case Cycle.primaire:
       return [
         ..._primaireCommun,
+        if (annee != null && annee >= 1 && annee <= 6) _cahierExercices((annee + 1) ~/ 2),
         if (annee != null && annee <= 3) ..._languesPrimaire(annee),
         ..._formation,
       ];
@@ -71,6 +72,17 @@ const _primaireCommun = [
   Ressource('Informatique – primaire (2007)', '${_u23}INFORMATIQUE-ENSEIGEMENT-PRIMAIRE.pdf',
       TypeRessource.programme),
 ];
+
+/// Cahiers d'exercices officiels du primaire, un par degré (DIPROMAD, 2020).
+Ressource _cahierExercices(int degre) {
+  final (nom, slug) = switch (degre) {
+    1 => ('élémentaire (1re et 2e années)', 'elementaire-du-primaire-1ere-et-2eme-annees-primaire'),
+    2 => ('moyen (3e et 4e années)', 'moyen-du-primaire-3eme-et-4eme-annees-primaire'),
+    _ => ('terminal (5e et 6e années)', 'terminal-du-primaire-5eme-et-6eme-annees-primaire'),
+  };
+  return Ressource("Cahier d'exercices – degré $nom",
+      'https://edu-nc.gouv.cd/documentation/cahier-dexercices-degre-$slug/download', TypeRessource.manuel);
+}
 
 const _formation = [
   Ressource('IFADEM n° 1 : enseigner la langue nationale',
