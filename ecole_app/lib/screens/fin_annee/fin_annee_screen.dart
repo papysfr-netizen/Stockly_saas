@@ -7,6 +7,7 @@ import '../../models/deliberation.dart';
 import '../../providers/providers.dart';
 import '../../services/fin_annee.dart';
 import '../../widgets/common.dart';
+import '../archives/archives_screen.dart';
 import 'cloture_screen.dart';
 import 'deliberation_screen.dart';
 
@@ -78,6 +79,15 @@ class FinAnneeScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           enabled: classes.isNotEmpty,
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClotureScreen())),
+        ),
+      ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('Archives des années passées'),
+          subtitle: const Text('Bulletins, proclamations et paiements des années clôturées'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ArchivesScreen())),
         ),
       ),
     ]);

@@ -9,6 +9,7 @@ import 'eleves/eleves_screen.dart';
 import 'emploi_du_temps/emploi_du_temps_screen.dart';
 import 'enseignants/enseignants_screen.dart';
 import 'fin_annee/fin_annee_screen.dart';
+import 'indicateurs/indicateurs_screen.dart';
 import 'remplacements/remplacements_screen.dart';
 import 'bibliotheque/bibliotheque_screen.dart';
 import 'caisse/caisse_screen.dart';
@@ -44,6 +45,7 @@ List<_Section> _sectionsPour(AppUser u, {int nonLus = 0}) => [
       if (u.canManageEleves) const _Section('Absences & remplacements', Icons.swap_horiz, RemplacementsScreen()),
       if (u.canFairePresences) const _Section('Présences', Icons.fact_check_outlined, PresencesScreen()),
       if (u.canManageEleves) const _Section('Suivi des absences', Icons.person_search_outlined, SuiviAbsencesScreen()),
+      if (u.isAdmin) const _Section('Indicateurs', Icons.insights_outlined, IndicateursScreen()),
       if (u.isAdmin) const _Section("Fin d'année", Icons.workspace_premium_outlined, FinAnneeScreen()),
       if (u.isAdmin) const _Section('Enseignants', Icons.co_present_outlined, EnseignantsScreen()),
       _Section('Messages', Icons.forum_outlined, const MessagesScreen(), badge: nonLus),

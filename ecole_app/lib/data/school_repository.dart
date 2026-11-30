@@ -216,6 +216,47 @@ class SchoolRepository {
       .doc(eleveId)
       .set({parent ? 'luParParent' : 'luParEcole': true}, SetOptions(merge: true)));
 
+  // ---------- Archives des années clôturées ----------
+  /// Années archivées, la plus récente d'abord.
+  Future<List<String>> anneesArchivees() async {
+    final docs = (await _ecole.collection('annees').get()).docs.map((d) => d.id).toList();
+    return docs..sort((a, b) => b.compareTo(a));
+  }
+
+  CollectionReference<Map<String, dynamic>> _archive(String annee, String col) =>
+      _ecole.collection('annees').doc(annee).collection(col);
+
+  /// Contenu archivé d'une classe pour une année.
+  Future<({List<Note> notes, List<Comportement> comportements, Deliberation? deliberation})> archiveClasse(
+      String annee, String classeId) async {
+    final notes = (await _archive(annee, 'notes').where('classeId', isEqualTo: classeId).get())
+        .docs.map(Note.fromDoc).toList();
+    final comps = (await _archive(annee, 'comportements').where('classeId', isEqualTo: classeId).get())
+        .docs.map(Comportement.fromDoc).toList();
+    final d = await _archive(annee, 'deliberations').doc(classeId).get();
+    return (notes: notes, comportements: comps, deliberation: d.exists ? Deliberation.fromDoc(d) : null);
+  }
+
+  Future<List<AbsenceEleve>> archiveAbsences(String annee, String eleveId) async =>
+      (await _archive(annee, 'absences').where('eleveId', isEqualTo: eleveId).get())
+          .docs.map(AbsenceEleve.fromDoc).toList();
+
+  Future<List<Paiement>> archivePaiements(String annee, {String? eleveId}) async {
+    Query<Map<String, dynamic>> q = _archive(annee, 'paiements');
+    if (eleveId != null) q = q.where('eleveId', isEqualTo: eleveId);
+    return (await q.get()).docs.map(Paiement.fromDoc).toList()..sort((a, b) => b.date.compareTo(a.date));
+  }
+
+  /// Élèves par identifiant, y compris ceux qui ont quitté l'école.
+  Future<List<Eleve>> elevesParIds(Iterable<String> ids) async {
+    final r = <Eleve>[];
+    for (final id in ids.toSet()) {
+      final d = await _col('eleves').doc(id).get();
+      if (d.exists) r.add(Eleve.fromDoc(d));
+    }
+    return r..sort((a, b) => a.nomComplet.compareTo(b.nomComplet));
+  }
+
   // ---------- Communiqués ----------
   Stream<List<Communique>> communiques() => _col('communiques').snapshots().map((s) =>
       s.docs.map(Communique.fromDoc).toList()

@@ -297,6 +297,26 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
     }
   }
 
+  // ---- Année précédente archivée (2025-2026), pour l'écran des archives
+  {
+    final arch = e.collection('annees').doc('2025-2026');
+    await arch.set({'annee': '2025-2026', 'eleves': eleves['p5A']!.length});
+    final notes = await e.collection('notes').where('classeId', isEqualTo: 'p5A').get();
+    for (final n in notes.docs) {
+      final d = n.data();
+      final v = (d['valeur'] as num?)?.toDouble();
+      await arch.collection('notes').doc(n.id).set({...d, if (v != null) 'valeur': (v * 0.95).roundToDouble()});
+    }
+    await arch.collection('deliberations').doc('p5A').set({
+      'annee': '2025-2026',
+      'decisions': {for (final id in eleves['p5A']!) id: {'decision': 'admis'}},
+    });
+    await arch.collection('paiements').add({
+      'eleveId': 'p5A-1', 'classeId': 'p5A', 'montant': 280.0, 'motif': 'Frais scolaires', 'mode': 'Espèces',
+      'date': Timestamp.fromDate(DateTime(2025, 10, 6)), 'recuNumero': 'R2025-00031', 'encaissePar': 'M. Kalala',
+    });
+  }
+
   // ---- Messagerie et inscription par code
   {
     Future<void> msg(String eleve, String texte, String uid, String nom, bool parent, DateTime d) async {
