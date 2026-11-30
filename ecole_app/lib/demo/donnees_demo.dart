@@ -34,6 +34,9 @@ final utilisateursDemo = <Role, AppUser>{
   Role.parent: const AppUser(
       uid: 'u-parent', nom: 'M. Mbuyi (parent)', role: Role.parent, ecoleId: ecoleDemo, email: _emailParent,
       eleveIds: ['p5A-1', 'h2S-2']),
+  Role.eleve: const AppUser(
+      uid: 'u-eleve', nom: 'Héritier MBUYI', role: Role.eleve, ecoleId: ecoleDemo, telephone: '+243990000222',
+      eleveIds: ['h2S-2']),
 };
 
 /// Petit générateur déterministe : la démo est identique à chaque ouverture.

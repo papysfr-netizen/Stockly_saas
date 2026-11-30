@@ -21,6 +21,7 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 | **Fin d'année** | Direction : délibération de chaque classe (pourcentage annuel, place, branches en échec, décision proposée : admis, repêchage au secondaire, ajourné ; décision finale du conseil de classe, abandon), notes des examens de repêchage et décision après repêchage (50 % par branche), proclamation PDF, décision du conseil sur le bulletin. **Clôture** : classe d'accueil proposée (niveau suivant, même section ou même lettre ; sortants en fin de cycle), contrôle avant clôture, passage des admis, redoublement des ajournés, sortie des finalistes et abandons, report des arriérés de frais sur l'année suivante, archivage des notes, présences, absences, paiements et délibérations (annees/{année}), nouvelle année scolaire. Reprise possible après une coupure |
 | **Indicateurs** | Direction : taux de réussite, recouvrement des frais et absences de l'école, puis classe par classe (moyenne, réussite, reste à recouvrer, absences non justifiées, absences par élève) |
 | **Archives** | Années clôturées (Fin d'année → Archives) : par classe, réimpression des bulletins avec la décision du conseil, proclamation, paiements de l'élève, même s'il a quitté l'école |
+| **Espace élève** | L'école invite l'élève (fiche élève → icône téléphone) avec SON numéro ou e-mail ; il voit ses notes, absences et emploi du temps, la bibliothèque, les communiqués et le calendrier — ni les frais ni la messagerie |
 | **Import Excel** | Classes, branches, enseignants et élèves depuis un modèle, vérifiés avant tout enregistrement ; parents invités automatiquement |
 | **Exports Excel** | Palmarès et notes d'une classe ; impayés, recouvrement par classe et journal des encaissements |
 | **Rappels d'impayés** | SMS ou WhatsApp, un par un depuis le téléphone ou en masse via Twilio, avec historique |
@@ -145,7 +146,7 @@ Sur le web, le fichier se télécharge ; sur téléphone, le menu de partage s'o
 | Rôle | Accès |
 |---|---|
 | Direction (`admin`) | Tout |
-| Secrétariat / comptable | Élèves, paiements, invitations de parents |
+| Secrétariat / comptable | Élèves, paiements, invitations de parents et d'élèves |
 | Enseignant | Élèves, notes et appel **de ses classes uniquement** |
 | Parent | Fiches, notes, absences et paiements **de ses enfants uniquement** |
 

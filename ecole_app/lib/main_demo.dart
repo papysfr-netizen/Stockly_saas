@@ -100,6 +100,7 @@ class _ChoixRole extends ConsumerWidget {
       (Role.secretariat, Icons.point_of_sale_outlined, 'Inscriptions, encaissements, reçus, impayés et rappels, absences des enseignants.'),
       (Role.enseignant, Icons.co_present_outlined, 'Marie KASONGO, titulaire de la 5e année A : saisie des notes, appel, son emploi du temps.'),
       (Role.parent, Icons.family_restroom, 'M. Mbuyi, parent de deux élèves : notes, absences, paiements, emploi du temps.'),
+      (Role.eleve, Icons.school_outlined, 'Héritier MBUYI, élève de 2e humanité : ses notes, absences, emploi du temps, bibliothèque.'),
     ];
     return Scaffold(
       body: Center(

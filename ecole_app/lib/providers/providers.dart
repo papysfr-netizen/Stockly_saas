@@ -164,7 +164,7 @@ final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
   return switch (me.role) {
     Role.admin || Role.secretariat => repo.conversations(),
     Role.enseignant => repo.conversations(classeIds: me.classeIds),
-    Role.parent => Stream.value(const <Conversation>[]), // voir ci-dessous
+    Role.parent || Role.eleve => Stream.value(const <Conversation>[]), // parent : voir ci-dessous
   };
 });
 
@@ -175,6 +175,7 @@ final conversationProvider =
 /// Nombre de conversations non lues par l'utilisateur.
 final nonLusProvider = Provider<int>((ref) {
   final me = ref.watch(meProvider);
+  if (me.role == Role.eleve) return 0;
   if (me.role == Role.parent) {
     return me.eleveIds.where((id) => ref.watch(conversationProvider(id)).valueOrNull?.luParParent == false).length;
   }

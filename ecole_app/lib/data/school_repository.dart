@@ -427,6 +427,28 @@ class SchoolRepository {
   Future<void> refuserDemande(String uid, String motif) =>
       _db.collection('demandesAcces').doc(uid).update({'statut': 'refusee', 'motif': motif});
 
+  /// Invite l'élève lui-même (son numéro ou son e-mail) : il verra ses
+  /// notes, absences et emploi du temps. Refusé si l'identifiant est déjà
+  /// celui d'un compte ou d'une invitation de l'école (souvent le parent).
+  Future<void> inviterEleve({required String identifiant, required String nom, required String eleveId}) async {
+    if (await _compte(identifiant) != null) {
+      throw StateError('Ce numéro ou cet e-mail est déjà utilisé par un compte de l\'école (le parent ?).');
+    }
+    final inv = await _db.collection('invitations').doc(identifiant).get();
+    if (inv.exists && inv.data()?['role'] != Role.eleve.name) {
+      throw StateError('Une invitation existe déjà pour ce numéro ou cet e-mail (parent ou personnel).');
+    }
+    await _db.collection('invitations').doc(identifiant).set({
+      'identifiant': identifiant,
+      'nom': nom,
+      'role': Role.eleve.name,
+      'ecoleId': ecoleId,
+      'eleveIds': [eleveId],
+      'classeIds': <String>[],
+      'creeLe': FieldValue.serverTimestamp(),
+    });
+  }
+
   // ---------------- Import Excel ----------------
   /// Écrit un import déjà vérifié ([PlanImport.importable]).
   Future<({int classes, int branches, int enseignants, int eleves, int parents})> appliquerImport(

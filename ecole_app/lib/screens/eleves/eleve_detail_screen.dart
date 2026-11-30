@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluation.dart';
 import '../../core/format.dart';
+import '../../core/telephone.dart';
 import '../../core/theme.dart';
 import '../../models/absence_eleve.dart';
 import '../../models/app_user.dart';
@@ -50,6 +51,11 @@ class EleveDetailScreen extends ConsumerWidget {
                   icon: const Icon(Icons.edit),
                   onPressed: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => EleveFormScreen(eleve: eleve))),
+                ),
+                IconButton(
+                  tooltip: "Donner accès à l'élève",
+                  icon: const Icon(Icons.phone_iphone),
+                  onPressed: () => _inviterEleve(context, ref, eleve),
                 ),
                 IconButton(
                   tooltip: 'Retirer (départ, fin de scolarité)',
@@ -404,4 +410,75 @@ class _EmploiDuTempsTab extends ConsumerWidget {
     if (classe == null) return const EmptyState('Classe inconnue.');
     return ListView(padding: const EdgeInsets.all(12), children: [EmploiDuTempsClasse(classe: classe)]);
   }
+}
+
+/// Espace d'un élève connecté : ses notes, ses absences, son emploi du
+/// temps (sans les frais, réservés aux parents et à l'école).
+class MonEspaceScreen extends ConsumerWidget {
+  const MonEspaceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(meProvider);
+    if (me.eleveIds.isEmpty) return const EmptyState("Aucun élève n'est rattaché à ce compte.");
+    return AsyncView(ref.watch(eleveProvider(me.eleveIds.first)), (Eleve? eleve) {
+      if (eleve == null) return const EmptyState('Fiche introuvable.');
+      final classes = ref.watch(toutesClassesProvider).valueOrNull ?? const [];
+      final classe = classes.where((c) => c.id == eleve.classeId).firstOrNull;
+      return DefaultTabController(
+        length: 3,
+        child: Column(children: [
+          ListTile(
+            leading: CircleAvatar(child: Text(eleve.prenom.isEmpty ? '?' : eleve.prenom[0])),
+            title: Text(eleve.nomComplet),
+            subtitle: Text([if (classe != null) classe.nom, eleve.matricule].join(' · ')),
+          ),
+          const TabBar(tabs: [Tab(text: 'Mes notes'), Tab(text: 'Absences'), Tab(text: 'Emploi du temps')]),
+          Expanded(
+            child: TabBarView(children: [_NotesTab(eleve), _AbsencesTab(eleve), _EmploiDuTempsTab(eleve)]),
+          ),
+        ]),
+      );
+    });
+  }
+}
+
+/// L'école invite l'élève (surtout au secondaire) avec son propre numéro
+/// ou e-mail, distinct de celui du parent.
+Future<void> _inviterEleve(BuildContext context, WidgetRef ref, Eleve eleve) async {
+  final champ = TextEditingController();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text('Accès de ${eleve.prenom} à l\'application'),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text("L'élève verra ses notes, ses absences, son emploi du temps, la bibliothèque, les communiqués "
+            'et le calendrier, mais ni les frais ni la messagerie. Il se connecte avec SON numéro ou e-mail, '
+            'différent de celui du parent.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: champ,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: "Téléphone ou e-mail de l'élève"),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Inviter')),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final saisi = champ.text.trim();
+  final indicatif = ref.read(ecoleProvider).valueOrNull?.indicatif ?? '+243';
+  final id = saisi.contains('@') ? saisi.toLowerCase() : normaliserTelephone(saisi, indicatif: indicatif);
+  if (id == null || id.isEmpty) {
+    showMessage(context, 'Numéro ou e-mail invalide.', erreur: true);
+    return;
+  }
+  await run(
+    context,
+    () => ref.read(schoolRepoProvider).inviterEleve(identifiant: id, nom: eleve.nomComplet, eleveId: eleve.id),
+    succes: '${eleve.prenom} peut maintenant se connecter avec $id.',
+  );
 }

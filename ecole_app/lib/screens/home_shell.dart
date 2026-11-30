@@ -5,6 +5,7 @@ import '../models/app_user.dart';
 import '../providers/providers.dart';
 import 'classes/classes_screen.dart';
 import 'dashboard/dashboard_screen.dart';
+import 'eleves/eleve_detail_screen.dart';
 import 'eleves/eleves_screen.dart';
 import 'emploi_du_temps/emploi_du_temps_screen.dart';
 import 'enseignants/enseignants_screen.dart';
@@ -32,15 +33,15 @@ class _Section {
 }
 
 List<_Section> _sectionsPour(AppUser u, {int nonLus = 0}) => [
-      if (u.role != Role.parent && u.role != Role.enseignant)
-        const _Section('Tableau de bord', Icons.dashboard_outlined, DashboardScreen()),
+      if (u.canManageEleves) const _Section('Tableau de bord', Icons.dashboard_outlined, DashboardScreen()),
       if (u.role == Role.parent) const _Section('Mes enfants', Icons.family_restroom, ParentScreen()),
-      if (u.role != Role.parent) const _Section('Élèves', Icons.groups_outlined, ElevesScreen()),
-      if (u.role != Role.parent) const _Section('Classes', Icons.class_outlined, ClassesScreen()),
+      if (u.role == Role.eleve) const _Section('Mon espace', Icons.school_outlined, MonEspaceScreen()),
+      if (u.isStaff) const _Section('Élèves', Icons.groups_outlined, ElevesScreen()),
+      if (u.isStaff) const _Section('Classes', Icons.class_outlined, ClassesScreen()),
       if (u.canManagePaiements) const _Section('Frais de scolarité', Icons.payments_outlined, PaiementsScreen()),
       if (u.canManagePaiements) const _Section('Caisse et dépenses', Icons.point_of_sale, CaisseScreen()),
       if (u.canSaisirNotes) const _Section('Notes & bulletins', Icons.grading, NotesScreen()),
-      if (u.role != Role.parent)
+      if (u.isStaff)
         const _Section('Emploi du temps', Icons.calendar_view_week_outlined, EmploiDuTempsScreen()),
       if (u.canManageEleves) const _Section('Absences & remplacements', Icons.swap_horiz, RemplacementsScreen()),
       if (u.canFairePresences) const _Section('Présences', Icons.fact_check_outlined, PresencesScreen()),
@@ -48,7 +49,7 @@ List<_Section> _sectionsPour(AppUser u, {int nonLus = 0}) => [
       if (u.isAdmin) const _Section('Indicateurs', Icons.insights_outlined, IndicateursScreen()),
       if (u.isAdmin) const _Section("Fin d'année", Icons.workspace_premium_outlined, FinAnneeScreen()),
       if (u.isAdmin) const _Section('Enseignants', Icons.co_present_outlined, EnseignantsScreen()),
-      _Section('Messages', Icons.forum_outlined, const MessagesScreen(), badge: nonLus),
+      if (u.role != Role.eleve) _Section('Messages', Icons.forum_outlined, const MessagesScreen(), badge: nonLus),
       const _Section('Communiqués', Icons.campaign_outlined, CommuniquesScreen()),
       const _Section('Calendrier scolaire', Icons.event_note, CalendrierScreen()),
       const _Section('Bibliothèque', Icons.local_library_outlined, BibliothequeScreen()),

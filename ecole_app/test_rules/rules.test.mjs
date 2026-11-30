@@ -285,6 +285,34 @@ await t('secrétariat : arrête la caisse', assertSucceeds(setDoc(doc(secr, `eco
 await t("secrétariat : ne réécrit pas un arrêté", assertFails(setDoc(doc(secr, `ecoles/${E}/arretes/2026-11-30`), { attendu: { USD: 88 }, compte: { USD: 100 }, par: 'K' })));
 await t('direction : supprime une dépense', assertSucceeds(deleteDoc(doc(admin, `ecoles/${E}/depenses/d1`))));
 
+// Espace élève (el1 : élève m1, données propres)
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await setDoc(doc(db, 'users/el1'), { email: 'el1@x.fr', role: 'eleve', ecoleId: E, classeIds: [], eleveIds: ['m1'] });
+  await setDoc(doc(db, `ecoles/${E}/notes/m1_fr_P1`), { eleveId: 'm1', classeId: 'c1', matiereId: 'fr', periode: 'P1', valeur: 7, sur: 10 });
+  await setDoc(doc(db, `ecoles/${E}/notes/m2_fr_P1`), { eleveId: 'm2', classeId: 'c2', matiereId: 'fr', periode: 'P1', valeur: 7, sur: 10 });
+  await setDoc(doc(db, `ecoles/${E}/paiements/pm1`), { eleveId: 'm1', classeId: 'c1', montant: 10 });
+});
+const el1 = as('el1', 'el1@x.fr');
+await t('élève : lit sa fiche', assertSucceeds(getDoc(doc(el1, `ecoles/${E}/eleves/m1`))));
+await t("élève : pas la fiche d'un autre", assertFails(getDoc(doc(el1, `ecoles/${E}/eleves/m2`))));
+await t('élève : lit ses notes', assertSucceeds(q(el1, 'notes', 'eleveId', 'm1')));
+await t("élève : pas les notes d'un autre", assertFails(q(el1, 'notes', 'eleveId', 'm2')));
+await t('élève : ne modifie pas ses notes', assertFails(setDoc(doc(el1, `ecoles/${E}/notes/m1_fr_P1`), { eleveId: 'm1', classeId: 'c1', valeur: 10, sur: 10 })));
+await t('élève : lit ses absences', assertSucceeds(q(el1, 'absences', 'eleveId', 'm1')));
+await t('élève : pas accès aux paiements', assertFails(q(el1, 'paiements', 'eleveId', 'm1')));
+await t("élève : pas accès aux conversations", assertFails(getDoc(doc(el1, `ecoles/${E}/conversations/m1`))));
+await t("élève : lit l'emploi du temps", assertSucceeds(getDocs(collection(el1, `ecoles/${E}/creneaux`))));
+await t('élève : lit la bibliothèque', assertSucceeds(getDocs(collection(el1, `ecoles/${E}/bibliotheque`))));
+await t('élève : ne publie pas dans la bibliothèque', assertFails(setDoc(doc(el1, `ecoles/${E}/bibliotheque/x`), { titre: 'x', url: 'https://x.cd', categorie: 'cours', classeId: 'c1', auteurUid: 'el1' })));
+await t("secrétariat : invite un élève", assertSucceeds(setDoc(doc(secr, 'invitations/eleve2@x.fr'), { identifiant: 'eleve2@x.fr', role: 'eleve', ecoleId: E, eleveIds: ['m2'], classeIds: [] })));
+await t("secrétariat : n'invite pas un enseignant", assertFails(setDoc(doc(secr, 'invitations/prof9@x.fr'), { identifiant: 'prof9@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));
+const el2 = as('el2', 'eleve2@x.fr');
+await t("l'élève invité crée son profil", assertSucceeds((() => { const b = writeBatch(el2);
+  b.set(doc(el2, 'users/el2'), { email: 'eleve2@x.fr', telephone: '', role: 'eleve', ecoleId: E, classeIds: [], eleveIds: ['m2'], invitation: 'eleve2@x.fr' });
+  b.delete(doc(el2, 'invitations/eleve2@x.fr'));
+  return b.commit(); })()));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

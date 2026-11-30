@@ -15,6 +15,9 @@ service cloud.firestore {
     function isGestion(ecoleId) { return hasRole(ecoleId, ['admin', 'secretariat']); }
     function isStaff(ecoleId) { return hasRole(ecoleId, ['admin', 'secretariat', 'enseignant']); }
     function isParentOf(ecoleId, eleveId) { return hasRole(ecoleId, ['parent']) && eleveId in me().eleveIds; }
+    // L'élève lui-même (espace élève) : lecture de ses notes, absences, fiche.
+    function isEleveDe(ecoleId, eleveId) { return hasRole(ecoleId, ['eleve']) && eleveId in me().eleveIds; }
+    function isFamille(ecoleId, eleveId) { return isParentOf(ecoleId, eleveId) || isEleveDe(ecoleId, eleveId); }
     function teaches(ecoleId, classeId) {
       return isAdmin(ecoleId) || (hasRole(ecoleId, ['enseignant']) && classeId in me().classeIds);
     }
@@ -63,7 +66,7 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.resource.data.identifiant == id
         && (resource == null || isGestion(resource.data.ecoleId))
         && (isAdmin(request.resource.data.ecoleId)
-            || (isGestion(request.resource.data.ecoleId) && request.resource.data.role == 'parent'));
+            || (isGestion(request.resource.data.ecoleId) && request.resource.data.role in ['parent', 'eleve']));
       allow delete: if signedIn() && (isMe(id) || isGestion(resource.data.ecoleId));
     }
 
@@ -141,7 +144,7 @@ service cloud.firestore {
         allow write: if isAdmin(ecoleId);
       }
       match /eleves/{eleveId} {
-        allow read: if isStaff(ecoleId) || isParentOf(ecoleId, eleveId);
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, eleveId);
         allow create, update: if isGestion(ecoleId);
         allow delete: if isAdmin(ecoleId);
       }
@@ -154,7 +157,7 @@ service cloud.firestore {
         allow delete: if isAdmin(ecoleId);
       }
       match /notes/{id} {
-        allow read: if isStaff(ecoleId) || isParentOf(ecoleId, resource.data.eleveId);
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
         // Des points (0 ≤ valeur ≤ sur) ou, en maternelle, une cote A / ECA / NA.
         allow create, update: if teaches(ecoleId, request.resource.data.classeId)
           && (request.resource.data.keys().hasAny(['valeur'])
@@ -164,7 +167,7 @@ service cloud.firestore {
       }
       // Application et conduite par période.
       match /comportements/{id} {
-        allow read: if isStaff(ecoleId) || isParentOf(ecoleId, resource.data.eleveId);
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
         allow create, update: if teaches(ecoleId, request.resource.data.classeId);
         allow delete: if teaches(ecoleId, resource.data.classeId);
       }
@@ -176,7 +179,7 @@ service cloud.firestore {
       // Fiches d'absence issues de l'appel.
       match /absences/{id} {
         function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
-        allow read: if isStaff(ecoleId) || isParentOf(ecoleId, resource.data.eleveId);
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
         allow create: if teaches(ecoleId, request.resource.data.classeId);
         allow update: if
           // l'appel : l'enseignant ne touche qu'aux données d'appel

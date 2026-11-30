@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-enum Role { admin, secretariat, enseignant, parent }
+enum Role { admin, secretariat, enseignant, parent, eleve }
 
 extension RoleX on Role {
   String get label => switch (this) {
@@ -8,6 +8,7 @@ extension RoleX on Role {
         Role.secretariat => 'Secrétariat / comptable',
         Role.enseignant => 'Enseignant',
         Role.parent => 'Parent',
+        Role.eleve => 'Élève',
       };
 
   static Role parse(String? v) =>
@@ -25,7 +26,7 @@ class AppUser {
   /// Pour un enseignant : les classes qui lui sont confiées.
   final List<String> classeIds;
 
-  /// Pour un parent : ses enfants.
+  /// Pour un parent : ses enfants ; pour un élève : lui-même.
   final List<String> eleveIds;
 
   const AppUser({
@@ -42,6 +43,9 @@ class AppUser {
   String get identifiant => email.isNotEmpty ? email : telephone;
 
   bool get isAdmin => role == Role.admin;
+
+  /// Personnel de l'école (direction, secrétariat, enseignants).
+  bool get isStaff => role == Role.admin || role == Role.secretariat || role == Role.enseignant;
   bool get canManageEleves => role == Role.admin || role == Role.secretariat;
   bool get canManagePaiements => role == Role.admin || role == Role.secretariat;
   bool get canSaisirNotes => role == Role.admin || role == Role.enseignant;

@@ -31,7 +31,7 @@ final classesBibliothequeProvider = Provider<Set<String>?>((ref) {
   return switch (me.role) {
     Role.admin || Role.secretariat => null,
     Role.enseignant => me.classeIds.toSet(),
-    Role.parent => {
+    Role.parent || Role.eleve => {
         for (final id in me.eleveIds)
           if (ref.watch(eleveProvider(id)).valueOrNull?.classeId case final c?) c,
       },
