@@ -206,6 +206,63 @@ await t('secrétariat : ne modifie pas les archives', assertFails(setDoc(doc(sec
 await t('enseignant : ne supprime pas une feuille de présence', assertFails(deleteDoc(doc(prof, `ecoles/${E}/presences/x`))));
 await t("direction : passe un élève et reporte l'arriéré", assertSucceeds(updateDoc(doc(admin, `ecoles/${E}/eleves/e1`), { classeId: 'c2', anneePassage: '2026-2027', arriere: 40, redoublant: false })));
 
+// Messagerie parents ↔ école (données propres : m1 en c1, m2 en c2 ; pm parent de m1 ; pp enseigne c1)
+await env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  await setDoc(doc(db, `ecoles/${E}/eleves/m1`), { nom: 'm1', classeId: 'c1', actif: true });
+  await setDoc(doc(db, `ecoles/${E}/eleves/m2`), { nom: 'm2', classeId: 'c2', actif: true });
+  await setDoc(doc(db, 'users/pm'), { email: 'pm@x.fr', role: 'parent', ecoleId: E, classeIds: [], eleveIds: ['m1'] });
+  await setDoc(doc(db, 'users/pp'), { email: 'pp@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'], eleveIds: [] });
+});
+const pm = as('pm', 'pm@x.fr'), pp = as('pp', 'pp@x.fr');
+const conv = (o) => ({ classeId: 'c1', eleveNom: 'E1', dernierMessage: 'Bonjour', dernierAuteur: 'P', luParEcole: false, luParParent: true, ...o });
+const msg = (uid, deParent, o) => ({ texte: 'Bonjour', auteurUid: uid, auteurNom: 'X', deParent, ...o });
+await t('parent : écrit au sujet de son enfant', assertSucceeds((() => { const b = writeBatch(pm);
+  b.set(doc(pm, `ecoles/${E}/conversations/m1/messages/m1`), msg('pm', true));
+  b.set(doc(pm, `ecoles/${E}/conversations/m1`), conv());
+  return b.commit(); })()));
+await t("parent : pas d'écriture pour un autre élève", assertFails(setDoc(doc(pm, `ecoles/${E}/conversations/m2/messages/m2`), msg('pm', true))));
+await t('parent : ne se fait pas passer pour l\'école', assertFails(setDoc(doc(pm, `ecoles/${E}/conversations/m1/messages/m3`), msg('pm', false))));
+await t('parent : ne signe pas au nom d\'un autre', assertFails(setDoc(doc(pm, `ecoles/${E}/conversations/m1/messages/m4`), msg('admin', true))));
+await t('conversation : classe falsifiée refusée', assertFails(setDoc(doc(pm, `ecoles/${E}/conversations/m1`), conv({ classeId: 'c2' }))));
+await t('parent : lit sa conversation', assertSucceeds(getDoc(doc(pm, `ecoles/${E}/conversations/m1`))));
+await t('parent : lit les messages', assertSucceeds(getDocs(collection(pm, `ecoles/${E}/conversations/m1/messages`))));
+await t("parent : pas la conversation d'un autre", assertFails(getDoc(doc(pm, `ecoles/${E}/conversations/m2`))));
+await t('parent : ne liste pas toutes les conversations', assertFails(getDocs(collection(pm, `ecoles/${E}/conversations`))));
+await t('enseignant : liste les conversations de sa classe', assertSucceeds(getDocs(query(collection(pp, `ecoles/${E}/conversations`), where('classeId', 'in', ['c1'])))));
+await t("enseignant : pas celles d'une autre classe", assertFails(getDocs(query(collection(pp, `ecoles/${E}/conversations`), where('classeId', 'in', ['c2'])))));
+await t('enseignant : répond', assertSucceeds(setDoc(doc(pp, `ecoles/${E}/conversations/m1/messages/m5`), msg('pp', false))));
+await t("enseignant : n'écrit pas à un élève d'une autre classe", assertFails(setDoc(doc(pp, `ecoles/${E}/conversations/m2/messages/m6`), msg('pp', false))));
+await t('secrétariat : liste toutes les conversations', assertSucceeds(getDocs(collection(secr, `ecoles/${E}/conversations`))));
+await t('secrétariat : marque comme lu', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/conversations/m1`), { luParEcole: true, classeId: 'c1' }, { merge: true })));
+await t('message : pas de modification', assertFails(updateDoc(doc(pm, `ecoles/${E}/conversations/m1/messages/m1`), { texte: 'X' })));
+await t('message vide refusé', assertFails(setDoc(doc(secr, `ecoles/${E}/conversations/m1/messages/m7`), msg('secr', false, { texte: '' }))));
+await t('autre école : pas accès aux messages', assertFails(getDocs(collection(fondateur, `ecoles/${E}/conversations/m1/messages`))));
+
+// Inscription des parents par code
+await t("direction : crée le code de l'école", assertSucceeds(setDoc(doc(admin, 'codesInscription/ABCD-2345'), { ecoleId: E, nomEcole: 'Test' })));
+await t("secrétariat : ne crée pas de code", assertFails(setDoc(doc(secr, 'codesInscription/WXYZ-2345'), { ecoleId: E, nomEcole: 'Test' })));
+await t("autre école : ne crée pas un code pour l'école", assertFails(setDoc(doc(fondateur, 'codesInscription/QQQQ-2345'), { ecoleId: E, nomEcole: 'Test' })));
+const visiteur = asPhone('vis', '+243899999999');
+await t('visiteur : lit un code', assertSucceeds(getDoc(doc(visiteur, 'codesInscription/ABCD-2345'))));
+await t('visiteur : ne liste pas les codes', assertFails(getDocs(collection(visiteur, 'codesInscription'))));
+const dem = (o) => ({ code: 'ABCD-2345', ecoleId: E, nomEcole: 'Test', nom: 'M. Vis', identifiant: '+243899999999', matricule: 'EL-1', enfant: '', statut: 'attente', ...o });
+await t('visiteur : envoie sa demande', assertSucceeds(setDoc(doc(visiteur, 'demandesAcces/vis'), dem())));
+await t('demande avec un faux code refusée', assertFails(setDoc(doc(visiteur, 'demandesAcces/vis'), dem({ code: 'ZZZZ-9999' }))));
+await t("demande pour une autre école que celle du code refusée", assertFails(setDoc(doc(visiteur, 'demandesAcces/vis'), dem({ ecoleId: 'ecole2' }))));
+await t("demande au nom d'un autre numéro refusée", assertFails(setDoc(doc(visiteur, 'demandesAcces/vis'), dem({ identifiant: '+243811111111' }))));
+await t("demande sous l'uid d'un autre refusée", assertFails(setDoc(doc(visiteur, 'demandesAcces/autre'), dem())));
+await t('un membre ayant déjà un profil ne fait pas de demande', assertFails(setDoc(doc(asPhone('parent', '+243899999999'), 'demandesAcces/parent'), dem())));
+await t('visiteur : lit sa demande', assertSucceeds(getDoc(doc(visiteur, 'demandesAcces/vis'))));
+await t("visiteur : ne s'auto-accepte pas", assertFails(updateDoc(doc(visiteur, 'demandesAcces/vis'), { statut: 'acceptee' })));
+await t("secrétariat : liste les demandes de l'école", assertSucceeds(getDocs(query(collection(secr, 'demandesAcces'), where('ecoleId', '==', E)))));
+await t("enseignant : ne voit pas les demandes", assertFails(getDocs(query(collection(prof, 'demandesAcces'), where('ecoleId', '==', E)))));
+await t('secrétariat : refuse avec un motif', assertSucceeds(updateDoc(doc(secr, 'demandesAcces/vis'), { statut: 'refusee', motif: 'Matricule inconnu' })));
+await t('visiteur : renvoie sa demande corrigée', assertSucceeds(setDoc(doc(visiteur, 'demandesAcces/vis'), dem({ matricule: 'EL-2' }))));
+await t("secrétariat : invite le parent (acceptation)", assertSucceeds(setDoc(doc(secr, 'invitations/+243899999999'), { identifiant: '+243899999999', role: 'parent', ecoleId: E, eleveIds: ['e1'], nom: 'M. Vis' })));
+await t('secrétariat : supprime la demande acceptée', assertSucceeds(deleteDoc(doc(secr, 'demandesAcces/vis'))));
+await t('direction : désactive le code', assertSucceeds(deleteDoc(doc(admin, 'codesInscription/ABCD-2345'))));
+
 // Direction & isolation entre écoles
 await t('admin : crée une classe', assertSucceeds(setDoc(doc(admin, `ecoles/${E}/classes/c9`), { nom: 'CM2' })));
 await t('admin : invite un enseignant', assertSucceeds(setDoc(doc(admin, 'invitations/prof2@x.fr'), { identifiant: 'prof2@x.fr', role: 'enseignant', ecoleId: E, classeIds: ['c1'] })));

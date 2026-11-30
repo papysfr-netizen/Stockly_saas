@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../models/app_user.dart';
+import '../models/demande_acces.dart';
 
 /// Vérification d'un numéro en cours : il reste à saisir le code reçu par SMS.
 class VerificationTelephone {
@@ -152,6 +153,51 @@ class AuthRepository {
       });
     await batch.commit();
   }
+
+  // ---------------- Demande d'accès par code (parents) ----------------
+  /// Demande en cours du compte connecté (nulle s'il n'en a pas).
+  Stream<DemandeAcces?> maDemande() => _db
+      .collection('demandesAcces')
+      .doc(_auth.currentUser!.uid)
+      .snapshots()
+      .map((d) => d.exists ? DemandeAcces.fromDoc(d) : null);
+
+  /// Invitation pour ce compte, dès que l'école a validé la demande.
+  Stream<bool> inviteParEcole() {
+    final id = _telephoneCourant.isNotEmpty ? _telephoneCourant : _emailCourant;
+    return _db.collection('invitations').doc(id).snapshots().map((d) => d.exists);
+  }
+
+  /// Envoie une demande d'accès à l'école dont [code] est le code
+  /// d'inscription. Lève une erreur claire si le code est inconnu.
+  Future<String> demanderAcces({
+    required String code,
+    required String nom,
+    required String matricule,
+    required String enfant,
+  }) async {
+    final c = normaliserCode(code);
+    final snap = await _db.collection('codesInscription').doc(c).get();
+    if (!snap.exists) {
+      throw FirebaseAuthException(
+          code: 'code-ecole-inconnu', message: "Ce code école n'existe pas. Vérifiez-le auprès de l'école.");
+    }
+    final ecole = snap.data()!;
+    await _db.collection('demandesAcces').doc(_auth.currentUser!.uid).set({
+      'code': c,
+      'ecoleId': ecole['ecoleId'],
+      'nomEcole': ecole['nomEcole'] ?? '',
+      'nom': nom.trim(),
+      'identifiant': _telephoneCourant.isNotEmpty ? _telephoneCourant : _emailCourant,
+      'matricule': matricule.trim(),
+      'enfant': enfant.trim(),
+      'statut': 'attente',
+      'date': FieldValue.serverTimestamp(),
+    });
+    return (ecole['nomEcole'] ?? '') as String;
+  }
+
+  Future<void> annulerDemande() => _db.collection('demandesAcces').doc(_auth.currentUser!.uid).delete();
 
   Future<void> deconnexion() => _auth.signOut();
 

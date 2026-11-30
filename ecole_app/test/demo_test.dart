@@ -28,5 +28,9 @@ void main() {
     // Délibération d'exemple cohérente avec les notes : 6 élèves décidés.
     final delib = (await repo.deliberations().first)['h2S']!;
     expect(delib.decisions, hasLength(6));
+    expect((await repo.conversations().first).where((c) => !c.luParEcole), hasLength(1));
+    final demandes = await repo.demandesAcces().first;
+    final eleves = await repo.eleves().first;
+    expect(demandes.single.matricule, eleves.firstWhere((x) => x.id == 'p6A-2').matricule);
   });
 }

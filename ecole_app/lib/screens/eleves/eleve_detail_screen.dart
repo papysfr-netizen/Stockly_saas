@@ -17,6 +17,7 @@ import '../paiements/encaisser_dialog.dart';
 import '../emploi_du_temps/emploi_du_temps_screen.dart';
 import '../paiements/rappels_actions.dart';
 import 'eleve_form_screen.dart';
+import '../messages/messages_screen.dart';
 
 /// Fiche élève : utilisée par le personnel et par les parents (lecture seule).
 class EleveDetailScreen extends ConsumerWidget {
@@ -36,6 +37,11 @@ class EleveDetailScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text(eleve.nomComplet),
             actions: [
+              IconButton(
+                tooltip: me.role == Role.parent ? "Écrire à l'école" : 'Écrire au parent',
+                icon: const Icon(Icons.forum_outlined),
+                onPressed: () => ouvrirConversation(context, eleve),
+              ),
               if (me.canManageEleves) ...[
                 IconButton(
                   tooltip: 'Modifier',

@@ -13,6 +13,8 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 | **Programme national** | Bouton « Charger les branches du programme national » sur une classe : maternelle (12 activités, normes 2022) et 1re à 6e primaire (5 domaines, 13 branches, programme 2010 ; 11 en 1re-2e). Maxima proposés d'après la part officielle de chaque domaine, ajustables |
 | **Bibliothèque** | Rubrique pour tous les rôles, deux onglets. *Documents de l'école* : la direction et le secrétariat publient pour toute l'école ou une classe, chaque enseignant pour ses classes ; un document est un lien (Google Drive, Dropbox, site web), classé par catégorie (cours, exercices, épreuves, manuels, lecture) et branche ; recherche, filtres, partage par WhatsApp ; les parents voient les documents de l'école et des classes de leurs enfants. *Ministère* : programmes, guides, manuels et cahiers d'exercices officiels (edu-nc.gouv.cd) par niveau, liens vérifiés par un test |
 | **Communiqués** | La direction et le secrétariat (toute l'école ou une classe), les enseignants (leurs classes) publient un communiqué, avec des modèles (assemblée des parents, congé, proclamation, frais, réunion). Les parents le lisent dans l'application ; l'envoi part du téléphone, parent par parent (WhatsApp ou SMS, avec suivi « déjà prévenu ») ou en une fois dans un groupe WhatsApp. Les numéros des familles ne sont pas exposés |
+| **Messagerie** | Une conversation par élève entre ses parents et l'école (direction, secrétariat, enseignants de sa classe) : rubrique « Messages » avec pastille des non-lus, bouton « Écrire au parent / à l'école » sur la fiche élève. Fonctionne hors connexion (envoi au retour du réseau) |
+| **Inscription des parents par code** | La direction crée le code de l'école (Paramètres) et l'envoie aux parents ; un parent connecté sans invitation choisit « Je suis parent », saisit le code et le matricule de son enfant ; la demande arrive au tableau de bord, l'élève est retrouvé par son matricule et le numéro comparé à la fiche ; la direction ou le secrétariat accepte (le parent entre aussitôt) ou refuse avec un motif |
 | **Calendrier scolaire** | Calendrier officiel 2026-2027 du MINEDU-NC intégré (périodes, examens, proclamations, congés, jours fériés, ENAFEP, TENASOSP, Examen d'État) selon les cycles de l'école ; carte « prochaines étapes » au tableau de bord et dans l'espace parent |
 | **Hors connexion** | Les données déjà consultées restent lisibles sans réseau ; l'appel, les notes, les paiements et les inscriptions sont gardés sur l'appareil et envoyés au retour de la connexion (bandeau « Hors connexion »). Sans réseau, reçus et matricules reçoivent un numéro provisoire unique |
 | **Fin d'année** | Direction : délibération de chaque classe (pourcentage annuel, place, branches en échec, décision proposée : admis, repêchage au secondaire, ajourné ; décision finale du conseil de classe, abandon), notes des examens de repêchage et décision après repêchage (50 % par branche), proclamation PDF, décision du conseil sur le bulletin. **Clôture** : classe d'accueil proposée (niveau suivant, même section ou même lettre ; sortants en fin de cycle), contrôle avant clôture, passage des admis, redoublement des ajournés, sortie des finalistes et abandons, report des arriérés de frais sur l'année suivante, archivage des notes, présences, absences, paiements et délibérations (annees/{année}), nouvelle année scolaire. Reprise possible après une coupure |
@@ -252,6 +254,8 @@ cd functions && npm run test:emulateur      # Cloud Functions de bout en bout : 
 ```
 users/{uid}                         profil : e-mail/téléphone, rôle, ecoleId, classeIds, eleveIds
 invitations/{email | +téléphone}    invitation en attente
+codesInscription/{code}            code école → école (inscription des parents)
+demandesAcces/{uid}                demande d'accès d'un parent, validée par l'école
 ecoles/{ecoleId}                    nom, adresse, devise, année scolaire
   ├─ classes, matieres, enseignants
   ├─ eleves                         élèves (archivés avec actif = false)
@@ -267,6 +271,7 @@ ecoles/{ecoleId}                    nom, adresse, devise, année scolaire
   ├─ rappels                        historique des rappels d'impayés (manuels et automatiques)
   ├─ deliberations                  décisions du conseil de classe (une par classe)
   ├─ annees/{année}/…               archives des années clôturées
+  ├─ conversations/{élève}/messages  messagerie parents ↔ école
   ├─ communiques                    communiqués aux parents (suivi des envois par élève)
   ├─ bibliotheque                   documents partagés par lien
   └─ meta/compteurs                 numérotation des matricules et des reçus

@@ -10,6 +10,7 @@ import '../../services/calculs.dart';
 import '../../services/suivi_absences.dart';
 import '../../widgets/common.dart';
 import '../calendrier/calendrier_screen.dart';
+import '../demandes/demandes_screen.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -56,6 +57,7 @@ class DashboardScreen extends ConsumerWidget {
     }
 
     return ListView(padding: const EdgeInsets.all(16), children: [
+      const DemandesBanniere(),
       const ProchainesEtapesCard(),
       const SizedBox(height: 12),
       LayoutBuilder(builder: (context, c) {

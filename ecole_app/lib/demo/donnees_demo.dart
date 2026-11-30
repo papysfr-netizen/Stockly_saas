@@ -251,6 +251,40 @@ Future<void> remplirEcoleDemo(FirebaseFirestore db, {DateTime? maintenant}) asyn
     await repo.enregistrerDeliberation(Deliberation(classeId: 'h2S', annee: '2026-2027', decisions: decisions));
   }
 
+  // ---- Messagerie et inscription par code
+  {
+    Future<void> msg(String eleve, String texte, String uid, String nom, bool parent, DateTime d) async {
+      final conv = e.collection('conversations').doc(eleve);
+      await conv.collection('messages').add(
+          {'texte': texte, 'auteurUid': uid, 'auteurNom': nom, 'deParent': parent, 'date': Timestamp.fromDate(d)});
+      final el = (await e.collection('eleves').doc(eleve).get()).data()!;
+      await conv.set({
+        'classeId': el['classeId'], 'eleveNom': '${el['nom']} ${el['prenom']}', 'dernierMessage': texte,
+        'dernierAuteur': nom, 'date': Timestamp.fromDate(d), 'luParEcole': !parent, 'luParParent': parent,
+      });
+    }
+
+    await msg('p5A-1', 'Bonjour Madame, Grâce a de la fièvre ce matin : elle ne viendra pas aujourd\'hui.',
+        'u-parent', 'M. Mbuyi (parent)', true, DateTime(2026, 11, 27, 7, 10));
+    await msg('p5A-1', 'Bien reçu, merci de nous prévenir. Prompt rétablissement à Grâce ; je lui garde les exercices.',
+        'u-kasongo', 'Marie KASONGO', false, DateTime(2026, 11, 27, 9, 2));
+    await msg('h2S-4', 'Bonjour, pouvez-vous me dire quand auront lieu les examens du 1er semestre ?',
+        'u-parent-h2S-4', 'Mme Kanku', true, DateTime(2026, 11, 29, 18, 40));
+
+    const code = 'KZ7M-4PQA';
+    await e.update({'codeInscription': code});
+    await db.collection('codesInscription').doc(code).set({'ecoleId': ecoleDemo, 'nomEcole': 'Complexe scolaire La Référence'});
+    final p6 = (await e.collection('eleves').doc('p6A-2').get()).data()!;
+    await db.collection('demandesAcces').doc('demo-demande').set({
+      'code': code, 'ecoleId': ecoleDemo, 'nomEcole': 'Complexe scolaire La Référence', 'nom': 'M. Kazadi',
+      'identifiant': p6['parentTelephone'] == null || (p6['parentTelephone'] as String).isEmpty
+          ? '+243899000111'
+          : '+243${(p6['parentTelephone'] as String).replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^(243|0)'), '')}',
+      'matricule': p6['matricule'], 'enfant': '${p6['prenom']} ${p6['nom']}', 'statut': 'attente',
+      'date': Timestamp.fromDate(DateTime(2026, 11, 29, 20, 15)),
+    });
+  }
+
   final modes = ['Espèces', 'M-Pesa', 'Airtel Money', 'Orange Money'];
   for (final c in classes.entries) {
     final frais = (c.value['fraisScolarite'] as int).toDouble();

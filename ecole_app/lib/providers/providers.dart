@@ -10,7 +10,9 @@ import '../data/rappel_repository.dart';
 import '../data/school_repository.dart';
 import '../models/communique.dart';
 import '../models/deliberation.dart';
+import '../models/demande_acces.dart';
 import '../models/document_ecole.dart';
+import '../models/message.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
 import '../models/classe.dart';
@@ -153,3 +155,35 @@ final communiquesProvider =
 /// Délibérations de l'année, par classe.
 final deliberationsProvider =
     StreamProvider<Map<String, Deliberation>>((ref) => ref.watch(schoolRepoProvider).deliberations());
+
+/// Conversations visibles par l'utilisateur connecté.
+final conversationsProvider = StreamProvider<List<Conversation>>((ref) {
+  final me = ref.watch(meProvider);
+  final repo = ref.watch(schoolRepoProvider);
+  return switch (me.role) {
+    Role.admin || Role.secretariat => repo.conversations(),
+    Role.enseignant => repo.conversations(classeIds: me.classeIds),
+    Role.parent => Stream.value(const <Conversation>[]), // voir ci-dessous
+  };
+});
+
+/// Conversation d'un élève (parents : une par enfant).
+final conversationProvider =
+    StreamProvider.family<Conversation?, String>((ref, eleveId) => ref.watch(schoolRepoProvider).conversation(eleveId));
+
+/// Nombre de conversations non lues par l'utilisateur.
+final nonLusProvider = Provider<int>((ref) {
+  final me = ref.watch(meProvider);
+  if (me.role == Role.parent) {
+    return me.eleveIds.where((id) => ref.watch(conversationProvider(id)).valueOrNull?.luParParent == false).length;
+  }
+  final convs = ref.watch(conversationsProvider).valueOrNull ?? const [];
+  return convs.where((c) => !c.luParEcole).length;
+});
+
+final messagesProvider =
+    StreamProvider.family<List<Message>, String>((ref, eleveId) => ref.watch(schoolRepoProvider).messages(eleveId));
+
+/// Demandes d'accès des parents (direction, secrétariat).
+final demandesAccesProvider =
+    StreamProvider<List<DemandeAcces>>((ref) => ref.watch(schoolRepoProvider).demandesAcces());

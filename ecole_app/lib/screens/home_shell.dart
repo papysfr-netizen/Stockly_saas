@@ -13,6 +13,7 @@ import 'remplacements/remplacements_screen.dart';
 import 'bibliotheque/bibliotheque_screen.dart';
 import 'calendrier/calendrier_screen.dart';
 import 'communiques/communiques_screen.dart';
+import 'messages/messages_screen.dart';
 import 'notes/notes_screen.dart';
 import 'paiements/paiements_screen.dart';
 import 'parents/parent_screen.dart';
@@ -21,13 +22,14 @@ import 'settings/settings_screen.dart';
 import 'suivi/suivi_absences_screen.dart';
 
 class _Section {
-  const _Section(this.titre, this.icon, this.page);
+  const _Section(this.titre, this.icon, this.page, {this.badge = 0});
+  final int badge;
   final String titre;
   final IconData icon;
   final Widget page;
 }
 
-List<_Section> _sectionsPour(AppUser u) => [
+List<_Section> _sectionsPour(AppUser u, {int nonLus = 0}) => [
       if (u.role != Role.parent && u.role != Role.enseignant)
         const _Section('Tableau de bord', Icons.dashboard_outlined, DashboardScreen()),
       if (u.role == Role.parent) const _Section('Mes enfants', Icons.family_restroom, ParentScreen()),
@@ -42,6 +44,7 @@ List<_Section> _sectionsPour(AppUser u) => [
       if (u.canManageEleves) const _Section('Suivi des absences', Icons.person_search_outlined, SuiviAbsencesScreen()),
       if (u.isAdmin) const _Section("Fin d'année", Icons.workspace_premium_outlined, FinAnneeScreen()),
       if (u.isAdmin) const _Section('Enseignants', Icons.co_present_outlined, EnseignantsScreen()),
+      _Section('Messages', Icons.forum_outlined, const MessagesScreen(), badge: nonLus),
       const _Section('Communiqués', Icons.campaign_outlined, CommuniquesScreen()),
       const _Section('Calendrier scolaire', Icons.event_note, CalendrierScreen()),
       const _Section('Bibliothèque', Icons.local_library_outlined, BibliothequeScreen()),
@@ -61,7 +64,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider);
     final ecole = ref.watch(ecoleProvider).valueOrNull;
-    final sections = _sectionsPour(me);
+    final sections = _sectionsPour(me, nonLus: ref.watch(nonLusProvider));
     final index = _index.clamp(0, sections.length - 1);
     final large = MediaQuery.sizeOf(context).width >= 900;
 
@@ -92,7 +95,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           padding: const EdgeInsets.fromLTRB(28, 0, 16, 12),
           child: Text('${me.nom} · ${me.role.label}', style: Theme.of(context).textTheme.bodySmall),
         ),
-        for (final s in sections) NavigationDrawerDestination(icon: Icon(s.icon), label: Text(s.titre)),
+        for (final s in sections)
+          NavigationDrawerDestination(
+            icon: s.badge > 0 ? Badge(label: Text('${s.badge}'), child: Icon(s.icon)) : Icon(s.icon),
+            label: Text(s.titre),
+          ),
       ],
     );
 

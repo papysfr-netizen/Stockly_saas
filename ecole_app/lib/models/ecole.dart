@@ -44,6 +44,10 @@ class Ecole {
   /// Code ou numéro d'identification de l'école.
   final String codeEcole;
 
+  /// Code à donner aux parents pour demander l'accès (vide = désactivé).
+  /// Écrit seulement par l'activation du code, absent de toMap.
+  final String codeInscription;
+
   Uint8List? get logoOctets {
     if (logo.isEmpty) return null;
     try {
@@ -74,6 +78,7 @@ class Ecole {
     this.logo = '',
     this.enTete = '',
     this.codeEcole = '',
+    this.codeInscription = '',
   });
 
   /// Jours de cours : 1 = lundi … 5 ou 6.
@@ -99,6 +104,7 @@ class Ecole {
       logo: m['logo'] ?? '',
       enTete: m['enTete'] ?? '',
       codeEcole: m['codeEcole'] ?? '',
+      codeInscription: m['codeInscription'] ?? '',
     );
   }
 
@@ -140,5 +146,6 @@ class Ecole {
         logo: logo ?? this.logo,
         enTete: enTete ?? this.enTete,
         codeEcole: codeEcole ?? this.codeEcole,
+        codeInscription: codeInscription,
       );
 }

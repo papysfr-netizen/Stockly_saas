@@ -8,7 +8,9 @@ import '../models/app_user.dart';
 import '../models/classe.dart';
 import '../models/communique.dart';
 import '../models/deliberation.dart';
+import '../models/demande_acces.dart';
 import '../models/document_ecole.dart';
+import '../models/message.dart';
 import '../models/ecole.dart';
 import '../models/emploi_du_temps.dart';
 import '../models/remplacement.dart';
@@ -142,6 +144,69 @@ class SchoolRepository {
     await _ecole.update({'anneeScolaire': nouvelleAnnee});
   }
 
+  // ---------- Messagerie parents ↔ école ----------
+  /// Conversations visibles : toutes (direction, secrétariat), celles des
+  /// classes d'un enseignant, celles des enfants d'un parent.
+  Stream<List<Conversation>> conversations({List<String>? classeIds}) {
+    Query<Map<String, dynamic>> q = _col('conversations');
+    if (classeIds != null) {
+      if (classeIds.isEmpty) return Stream.value(const []);
+      q = q.where('classeId', whereIn: classeIds.take(30).toList());
+    }
+    return q.snapshots().map((s) => s.docs.map(Conversation.fromDoc).toList()
+      ..sort((a, b) => (b.date ?? DateTime(9999)).compareTo(a.date ?? DateTime(9999))));
+  }
+
+  /// Conversation d'un élève (nulle tant qu'aucun message n'a été écrit).
+  Stream<Conversation?> conversation(String eleveId) =>
+      _col('conversations').doc(eleveId).snapshots().map((d) => d.exists ? Conversation.fromDoc(d) : null);
+
+  Stream<List<Message>> messages(String eleveId) => _col('conversations')
+      .doc(eleveId)
+      .collection('messages')
+      .orderBy('date')
+      .limitToLast(200)
+      .snapshots()
+      .map((s) => s.docs.map(Message.fromDoc).toList());
+
+  /// Envoie un message et met à jour la conversation (aperçu, non lu).
+  Future<void> envoyerMessage({
+    required String eleveId,
+    required String classeId,
+    required String eleveNom,
+    required String texte,
+    required String auteurUid,
+    required String auteurNom,
+    required bool deParent,
+  }) {
+    final conv = _col('conversations').doc(eleveId);
+    final b = _db.batch()
+      ..set(conv.collection('messages').doc(), {
+        'texte': texte.trim(),
+        'auteurUid': auteurUid,
+        'auteurNom': auteurNom,
+        'deParent': deParent,
+        'date': FieldValue.serverTimestamp(),
+      })
+      ..set(
+          conv,
+          {
+            'classeId': classeId,
+            'eleveNom': eleveNom,
+            'dernierMessage': apercu(texte),
+            'dernierAuteur': auteurNom,
+            'date': FieldValue.serverTimestamp(),
+            'luParEcole': !deParent,
+            'luParParent': deParent,
+          },
+          SetOptions(merge: true));
+    return ecrireOuMettreEnAttente(b.commit());
+  }
+
+  Future<void> marquerLu(String eleveId, {required bool parent}) => ecrireOuMettreEnAttente(_col('conversations')
+      .doc(eleveId)
+      .set({parent ? 'luParParent' : 'luParEcole': true}, SetOptions(merge: true)));
+
   // ---------- Communiqués ----------
   Stream<List<Communique>> communiques() => _col('communiques').snapshots().map((s) =>
       s.docs.map(Communique.fromDoc).toList()
@@ -255,6 +320,46 @@ class SchoolRepository {
       'creeLe': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
+  // ---------------- Inscription des parents par code ----------------
+  /// Crée (ou remplace) le code d'inscription des parents ; l'ancien code
+  /// cesse de fonctionner. Retourne le nouveau code.
+  Future<String> activerCodeInscription({required String nomEcole, String ancien = ''}) async {
+    final code = genererCodeInscription();
+    final b = _db.batch()
+      ..set(_db.collection('codesInscription').doc(code), {
+        'ecoleId': ecoleId,
+        'nomEcole': nomEcole,
+        'creeLe': FieldValue.serverTimestamp(),
+      })
+      ..update(_ecole, {'codeInscription': code});
+    if (ancien.isNotEmpty) b.delete(_db.collection('codesInscription').doc(ancien));
+    await b.commit();
+    return code;
+  }
+
+  Future<void> desactiverCodeInscription(String code) => (_db.batch()
+        ..delete(_db.collection('codesInscription').doc(code))
+        ..update(_ecole, {'codeInscription': ''}))
+      .commit();
+
+  /// Demandes d'accès des parents adressées à l'école.
+  Stream<List<DemandeAcces>> demandesAcces() => _db
+      .collection('demandesAcces')
+      .where('ecoleId', isEqualTo: ecoleId)
+      .snapshots()
+      .map((s) => s.docs.map(DemandeAcces.fromDoc).toList()
+        ..sort((a, b) => (a.date ?? DateTime(0)).compareTo(b.date ?? DateTime(0))));
+
+  /// Accepte : le compte du parent est rattaché à l'élève (invitation créée,
+  /// le parent entre dans l'application), et la demande est supprimée.
+  Future<void> accepterDemande(DemandeAcces d, String eleveId) async {
+    await lierParent(identifiants: [d.identifiant], nom: d.nom, eleveId: eleveId);
+    await _db.collection('demandesAcces').doc(d.uid).delete();
+  }
+
+  Future<void> refuserDemande(String uid, String motif) =>
+      _db.collection('demandesAcces').doc(uid).update({'statut': 'refusee', 'motif': motif});
 
   // ---------------- Import Excel ----------------
   /// Écrit un import déjà vérifié ([PlanImport.importable]).

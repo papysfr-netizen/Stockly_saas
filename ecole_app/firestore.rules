@@ -67,6 +67,38 @@ service cloud.firestore {
       allow delete: if signedIn() && (isMe(id) || isGestion(resource.data.ecoleId));
     }
 
+    // ---------- Inscription des parents par code ----------
+    // Code d'école (id) → école. Lisible un par un par tout compte connecté
+    // (le parent tape le code), jamais listable.
+    match /codesInscription/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isAdmin(request.resource.data.ecoleId)
+        && request.resource.data.keys().hasOnly(['ecoleId', 'nomEcole', 'creeLe']);
+      allow update: if false;
+      allow delete: if isAdmin(resource.data.ecoleId);
+    }
+    // Demande d'accès d'un parent (id = son uid), validée par la gestion.
+    match /demandesAcces/{uid} {
+      function codeValide(d) {
+        return exists(/databases/$(database)/documents/codesInscription/$(d.code))
+          && get(/databases/$(database)/documents/codesInscription/$(d.code)).data.ecoleId == d.ecoleId;
+      }
+      allow read: if signedIn() && (request.auth.uid == uid || isGestion(resource.data.ecoleId));
+      // Le parent (compte sans profil) crée ou renouvelle sa demande.
+      allow create, update: if signedIn() && request.auth.uid == uid && !hasProfile()
+        && isMe(request.resource.data.identifiant)
+        && request.resource.data.statut == 'attente'
+        && codeValide(request.resource.data)
+        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 100
+        && request.resource.data.matricule is string && request.resource.data.matricule.size() > 0 && request.resource.data.matricule.size() <= 40;
+      // La gestion refuse (statut, motif) ; elle supprime une demande acceptée.
+      allow update: if isGestion(resource.data.ecoleId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'motif'])
+        && request.resource.data.statut == 'refusee';
+      allow delete: if signedIn() && (request.auth.uid == uid || isGestion(resource.data.ecoleId));
+    }
+
     // ---------- Écoles ----------
     match /ecoles/{ecoleId} {
       allow read: if memberOf(ecoleId);
@@ -162,6 +194,36 @@ service cloud.firestore {
         allow read: if isGestion(ecoleId);
         allow delete: if isAdmin(ecoleId); // archivage à la clôture de l'année
         allow create: if isGestion(ecoleId) && request.resource.data.mode == 'manuel';
+      }
+      // Messagerie : une conversation par élève, entre ses parents et l'école
+      // (direction, secrétariat, enseignants de sa classe).
+      match /conversations/{eleveId} {
+        function eleve() { return get(/databases/$(database)/documents/ecoles/$(ecoleId)/eleves/$(eleveId)).data; }
+        function participe() {
+          return isGestion(ecoleId) || isParentOf(ecoleId, eleveId)
+            || (hasRole(ecoleId, ['enseignant']) && eleve().classeId in me().classeIds);
+        }
+        // Lecture : l'enseignant liste par classe (where classeId in …), le
+        // parent lit la conversation de chacun de ses enfants.
+        allow read: if isGestion(ecoleId) || isParentOf(ecoleId, eleveId)
+          || (hasRole(ecoleId, ['enseignant'])
+              && (resource == null || resource.data.get('classeId', '') in me().classeIds));
+        // Le document de conversation : aperçu et indicateurs de lecture.
+        allow create, update: if participe()
+          && request.resource.data.get('classeId', '') == eleve().classeId
+          && request.resource.data.get('dernierMessage', '') is string
+          && request.resource.data.get('dernierMessage', '').size() <= 200;
+        allow delete: if isAdmin(ecoleId);
+        match /messages/{id} {
+          allow read: if participe();
+          allow create: if participe()
+            && request.resource.data.auteurUid == request.auth.uid
+            && request.resource.data.texte is string
+            && request.resource.data.texte.size() > 0 && request.resource.data.texte.size() <= 2000
+            && request.resource.data.deParent == hasRole(ecoleId, ['parent']);
+          allow update: if false;
+          allow delete: if isAdmin(ecoleId);
+        }
       }
       // Délibérations de fin d'année (une par classe) : décisions du conseil
       // de classe, lues par le personnel, enregistrées par la direction.
