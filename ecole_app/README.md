@@ -11,6 +11,7 @@ conçue pour le système scolaire de la **RD Congo** (maternelle, primaire, seco
 | **Élèves & classes** | Inscriptions (matricule automatique), fiches élèves, classes par cycle, niveau et section/option, branches et maxima |
 | **Frais de scolarité** | Encaissement, reçus PDF numérotés, journal par période, liste des impayés |
 | **Programme national** | Bouton « Charger les branches du programme national » sur une classe : maternelle (12 activités, normes 2022) et 1re à 6e primaire (5 domaines, 13 branches, programme 2010 ; 11 en 1re-2e). Maxima proposés d'après la part officielle de chaque domaine, ajustables |
+| **Programmes & manuels** | Rubrique pour tous les rôles : programmes, guides de l'enseignant et manuels/cahiers officiels publiés par le ministère (edu-nc.gouv.cd), classés par niveau (maternelle → humanités, options). Liens vérifiés ; un test les contrôle |
 | **Import Excel** | Classes, branches, enseignants et élèves depuis un modèle, vérifiés avant tout enregistrement ; parents invités automatiquement |
 | **Exports Excel** | Palmarès et notes d'une classe ; impayés, recouvrement par classe et journal des encaissements |
 | **Rappels d'impayés** | SMS ou WhatsApp, un par un depuis le téléphone ou en masse via Twilio, avec historique |
