@@ -309,8 +309,8 @@ List<int> exporterFinances({
   final h = _Feuille(x['Encaissements']);
   h.titre('Journal des encaissements — ${ecole.nom} (montants en $devise)');
   h.vide();
-  h.entete(['Date', 'N° reçu', 'Matricule', 'Élève', 'Classe', 'Motif', 'Mode', 'Montant', 'Encaissé par'],
-      largeurs: [12, 16, 16, 28, 14, 28, 16, 12, 20]);
+  h.entete(['Date', 'N° reçu', 'Matricule', 'Élève', 'Classe', 'Motif', 'Mode', 'N° de transaction', 'Montant', 'Encaissé par'],
+      largeurs: [12, 16, 16, 28, 14, 28, 16, 22, 12, 20]);
   final tries = [...paiements]..sort((a, b) => b.date.compareTo(a.date));
   for (final p in tries) {
     final e = eleveParId[p.eleveId];
@@ -322,13 +322,20 @@ List<int> exporterFinances({
       _t(classeParId[p.classeId]?.nom ?? ''),
       _t(p.motif),
       _t(p.mode),
+      _t(p.reference),
       _n(p.montant),
       _t(p.encaissePar),
     ]);
   }
   h.vide();
-  h.ligne([_t('TOTAL'), null, null, _t('${paiements.length} paiement(s)'), null, null, null,
+  h.ligne([_t('TOTAL'), null, null, _t('${paiements.length} paiement(s)'), null, null, null, null,
       _n(paiements.fold<double>(0, (s, p) => s + p.montant))], gras: true);
+  // Rapprochement de caisse : espèces d'un côté, chaque opérateur de l'autre.
+  h.vide();
+  h.ligne([_t('Par mode de paiement')], gras: true);
+  for (final e in totauxParMode(paiements).entries) {
+    h.ligne([null, null, null, null, null, null, _t(e.key), null, _n(e.value)]);
+  }
 
   return _encoder(x, 'Impayés');
 }

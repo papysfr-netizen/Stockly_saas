@@ -10,6 +10,7 @@ import 'emploi_du_temps/emploi_du_temps_screen.dart';
 import 'enseignants/enseignants_screen.dart';
 import 'remplacements/remplacements_screen.dart';
 import 'bibliotheque/bibliotheque_screen.dart';
+import 'calendrier/calendrier_screen.dart';
 import 'notes/notes_screen.dart';
 import 'paiements/paiements_screen.dart';
 import 'parents/parent_screen.dart';
@@ -38,6 +39,7 @@ List<_Section> _sectionsPour(AppUser u) => [
       if (u.canFairePresences) const _Section('Présences', Icons.fact_check_outlined, PresencesScreen()),
       if (u.canManageEleves) const _Section('Suivi des absences', Icons.person_search_outlined, SuiviAbsencesScreen()),
       if (u.isAdmin) const _Section('Enseignants', Icons.co_present_outlined, EnseignantsScreen()),
+      const _Section('Calendrier scolaire', Icons.event_note, CalendrierScreen()),
       const _Section('Bibliothèque', Icons.local_library_outlined, BibliothequeScreen()),
       const _Section('Paramètres', Icons.settings_outlined, SettingsScreen()),
     ];
@@ -90,6 +92,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ],
     );
 
+    final horsLigne = ref.watch(enLigneProvider).valueOrNull == false;
+    final contenu = Column(children: [
+      if (horsLigne) const BandeauHorsLigne(),
+      Expanded(child: sections[index].page),
+    ]);
     return Scaffold(
       appBar: AppBar(title: Text(sections[index].titre)),
       drawer: large ? null : menu,
@@ -97,9 +104,35 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ? Row(children: [
               SizedBox(width: 280, child: menu),
               const VerticalDivider(width: 1),
-              Expanded(child: sections[index].page),
+              Expanded(child: contenu),
             ])
-          : sections[index].page,
+          : contenu,
+    );
+  }
+}
+
+/// Affiché quand l'appareil n'a plus de réseau.
+class BandeauHorsLigne extends StatelessWidget {
+  const BandeauHorsLigne({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(children: [
+          Icon(Icons.cloud_off, size: 18, color: scheme.onTertiaryContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Hors connexion : vous pouvez continuer. Les saisies seront envoyées au retour du réseau.',
+              style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 13),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

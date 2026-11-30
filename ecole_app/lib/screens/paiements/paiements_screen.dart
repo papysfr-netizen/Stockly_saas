@@ -95,7 +95,7 @@ class _JournalTabState extends ConsumerState<_JournalTab> {
                       return Card(
                         child: ListTile(
                           title: Text(e?.nomComplet ?? 'Élève retiré'),
-                          subtitle: Text('${formatDate(p.date)} · ${p.motif} · ${p.mode} · ${p.recuNumero}'),
+                          subtitle: Text('${formatDate(p.date)} · ${p.motif} · ${p.mode}${p.reference.isEmpty ? '' : ' (${p.reference})'} · ${p.recuNumero}'),
                           trailing: Text(formatMontant(p.montant, devise: devise),
                               style: const TextStyle(fontWeight: FontWeight.bold)),
                           onTap: e == null ? null : () => imprimerRecu(ref, e, p),

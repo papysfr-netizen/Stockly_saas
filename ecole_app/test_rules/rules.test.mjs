@@ -152,6 +152,10 @@ await t('enseignant : pas accès aux notifications', assertFails(getDocs(collect
 await t('secrétariat : efface le statut d\'envoi en changeant la décision', assertSucceeds(updateDoc(doc(secr, `ecoles/${E}/remplacements/2026-11-30_c1_1_0730-0820`), { statut: 'etude', remplacantId: null, notification: null })));
 await t('secrétariat : supprime une absence', assertSucceeds(deleteDoc(doc(secr, `ecoles/${E}/absencesEnseignants/abs1`))));
 
+// Mobile Money
+await t('secrétariat : encaisse par M-Pesa avec référence', assertSucceeds(setDoc(doc(secr, `ecoles/${E}/paiements/mm1`), { eleveId: 'e1', classeId: 'c1', montant: 50, mode: 'M-Pesa', reference: 'PP261130.1200.A12345' })));
+await t('référence trop longue refusée', assertFails(setDoc(doc(secr, `ecoles/${E}/paiements/mm2`), { eleveId: 'e1', classeId: 'c1', montant: 50, mode: 'M-Pesa', reference: 'X'.repeat(61) })));
+
 // Bibliothèque numérique
 const livre = (o) => ({ titre: 'Épreuve', url: 'https://drive.google.com/x', categorie: 'epreuves', classeId: 'c1', matiere: '', description: '', auteurNom: 'P', ...o });
 await t('enseignant : publie pour sa classe', assertSucceeds(setDoc(doc(prof, `ecoles/${E}/bibliotheque/b1`), livre({ auteurUid: 'prof' }))));

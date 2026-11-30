@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/format.dart';
+import '../core/hors_ligne.dart';
 import '../core/programme_rdc.dart';
 import '../models/absence_eleve.dart';
 import '../models/app_user.dart';
@@ -60,6 +61,11 @@ class SchoolRepository {
 
   Future<void> supprimerMatiere(String id) => _col('matieres').doc(id).delete();
 
+  /// Vrai quand les données viennent du serveur, faux quand l'appareil
+  /// travaille sur sa copie locale (pas de réseau).
+  Stream<bool> enLigne() =>
+      _ecole.snapshots(includeMetadataChanges: true).map((s) => !s.metadata.isFromCache);
+
   // ---------- Bibliothèque numérique ----------
   Stream<List<DocumentEcole>> documents() => _col('bibliotheque').snapshots().map((s) =>
       s.docs.map(DocumentEcole.fromDoc).toList()
@@ -107,12 +113,12 @@ class SchoolRepository {
 
   Future<String> enregistrerEleve(Eleve e) async {
     if (e.id.isNotEmpty) {
-      await _col('eleves').doc(e.id).set(e.toMap(), SetOptions(merge: true));
+      await ecrireOuMettreEnAttente(_col('eleves').doc(e.id).set(e.toMap(), SetOptions(merge: true)));
       return e.id;
     }
     final ref = _col('eleves').doc();
-    final matricule = e.matricule.isNotEmpty ? e.matricule : await _prochainNumero('matricule', 'EL');
-    await ref.set(Eleve(
+    final matricule = e.matricule.isNotEmpty ? e.matricule : await _numeroOuProvisoire('matricule', 'EL', ref.id);
+    await ecrireOuMettreEnAttente(ref.set(Eleve(
       id: ref.id,
       matricule: matricule,
       nom: e.nom,
@@ -123,7 +129,7 @@ class SchoolRepository {
       parentNom: e.parentNom,
       parentTelephone: e.parentTelephone,
       parentEmail: e.parentEmail,
-    ).toMap());
+    ).toMap()));
     return ref.id;
   }
 
@@ -324,9 +330,13 @@ class SchoolRepository {
         s.docs.map(Paiement.fromDoc).toList()..sort((a, b) => b.date.compareTo(a.date)));
   }
 
+  /// Enregistre un paiement et lui attribue un numéro de reçu.
+  /// Sans réseau, le compteur partagé est inaccessible : le reçu reçoit un
+  /// numéro tiré de l'identifiant du paiement (unique), et l'écriture part
+  /// dès le retour de la connexion.
   Future<Paiement> encaisser(Paiement p) async {
     final ref = _col('paiements').doc();
-    final numero = await _prochainNumero('recu', 'R');
+    final numero = await _numeroOuProvisoire('recu', 'R', ref.id);
     final complet = Paiement(
       id: ref.id,
       eleveId: p.eleveId,
@@ -334,11 +344,12 @@ class SchoolRepository {
       montant: p.montant,
       motif: p.motif,
       mode: p.mode,
+      reference: p.reference,
       date: p.date,
       recuNumero: numero,
       encaissePar: p.encaissePar,
     );
-    await ref.set(complet.toMap());
+    await ecrireOuMettreEnAttente(ref.set(complet.toMap()));
     return complet;
   }
 
@@ -617,6 +628,16 @@ class SchoolRepository {
     });
     final annee = DateTime.now().year;
     return [for (var k = 0; k < n; k++) '$prefixe$annee-${(debut + k).toString().padLeft(5, '0')}'];
+  }
+
+  /// Numéro du compteur partagé ; sans réseau, un numéro tiré de [id]
+  /// (unique), pour ne pas bloquer l'inscription ou l'encaissement.
+  Future<String> _numeroOuProvisoire(String compteur, String prefixe, String id) async {
+    try {
+      return await _prochainNumero(compteur, prefixe).timeout(delaiReseau);
+    } catch (_) {
+      return '$prefixe${DateTime.now().year}-${id.substring(0, 6).toUpperCase()}';
+    }
   }
 
   Future<String> _prochainNumero(String compteur, String prefixe) async {

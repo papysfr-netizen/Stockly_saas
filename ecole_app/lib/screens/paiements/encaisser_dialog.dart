@@ -9,7 +9,6 @@ import '../../services/calculs.dart';
 import '../../services/pdf_service.dart';
 import '../../widgets/common.dart';
 
-const modesPaiement = ['Espèces', 'M-Pesa', 'Airtel Money', 'Orange Money', 'Virement bancaire', 'Autre'];
 const motifsPaiement = [
   'Minerval — 1re tranche',
   'Minerval — 2e tranche',
@@ -26,7 +25,9 @@ const motifsPaiement = [
 /// Saisit un paiement pour [eleve], l'enregistre et propose d'imprimer le reçu.
 Future<void> encaisserPaiement(BuildContext context, WidgetRef ref, Eleve eleve) async {
   final montant = TextEditingController();
+  final reference = TextEditingController();
   String mode = modesPaiement.first;
+  String? erreurReference;
   String motif = motifsPaiement.first;
   final ok = await showDialog<bool>(
     context: context,
@@ -54,10 +55,31 @@ Future<void> encaisserPaiement(BuildContext context, WidgetRef ref, Eleve eleve)
             items: [for (final m in modesPaiement) DropdownMenuItem(value: m, child: Text(m))],
             onChanged: (v) => setState(() => mode = v!),
           ),
+          if (modesAvecReference.contains(mode)) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: reference,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: estMobileMoney(mode) ? 'N° de transaction $mode' : 'Référence du virement',
+                helperText: estMobileMoney(mode) ? 'Figure dans le SMS de confirmation reçu' : null,
+                errorText: erreurReference,
+              ),
+            ),
+          ],
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Encaisser')),
+          FilledButton(
+            onPressed: () {
+              if (modesAvecReference.contains(mode) && reference.text.trim().isEmpty) {
+                setState(() => erreurReference = 'Indiquez le numéro de transaction');
+                return;
+              }
+              Navigator.pop(c, true);
+            },
+            child: const Text('Encaisser'),
+          ),
         ],
       ),
     ),
@@ -79,6 +101,7 @@ Future<void> encaisserPaiement(BuildContext context, WidgetRef ref, Eleve eleve)
       montant: valeur,
       motif: motif,
       mode: mode,
+      reference: modesAvecReference.contains(mode) ? reference.text.trim() : '',
       date: DateTime.now(),
       encaissePar: me.nom,
     ));

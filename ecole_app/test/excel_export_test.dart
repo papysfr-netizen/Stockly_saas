@@ -89,7 +89,8 @@ void main() {
       eleves: eleves,
       paiements: [
         Paiement(id: '1', eleveId: 'a', classeId: 'c', montant: 100, date: DateTime(2026, 10, 5), recuNumero: 'R2026-00001', motif: 'Minerval — 1re tranche'),
-        Paiement(id: '2', eleveId: 'b', classeId: 'c', montant: 300, date: DateTime(2026, 9, 15), recuNumero: 'R2026-00002'),
+        Paiement(id: '2', eleveId: 'b', classeId: 'c', montant: 300, date: DateTime(2026, 9, 15), recuNumero: 'R2026-00002',
+            mode: 'M-Pesa', reference: 'PP260915.1200.A12345'),
       ],
       derniersRappels: {'a': DateTime(2026, 11, 20)},
       maintenant: DateTime(2026, 11, 27),
@@ -109,7 +110,12 @@ void main() {
 
     final enc = x.tables['Encaissements']!;
     expect(ligne(enc, 3)[1], 'R2026-00001'); // le plus récent d'abord
-    expect(ligne(enc, 6)[7], '400');
+    expect(ligne(enc, 4).sublist(6, 9), ['M-Pesa', 'PP260915.1200.A12345', '300']);
+    expect(ligne(enc, 6)[8], '400');
+    // Rapprochement par mode : espèces puis M-Pesa.
+    expect(ligne(enc, 8).first, 'Par mode de paiement');
+    expect([ligne(enc, 9)[6], ligne(enc, 9)[8]], ['Espèces', '100']);
+    expect([ligne(enc, 10)[6], ligne(enc, 10)[8]], ['M-Pesa', '300']);
   });
 
   test('export des absences', () {

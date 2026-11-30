@@ -140,3 +140,6 @@ final horlogeProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 /// Bibliothèque numérique de l'école (tous les documents).
 final documentsProvider =
     StreamProvider<List<DocumentEcole>>((ref) => ref.watch(schoolRepoProvider).documents());
+
+/// Connexion au serveur (faux = hors connexion, saisies mises en attente).
+final enLigneProvider = StreamProvider<bool>((ref) => ref.watch(schoolRepoProvider).enLigne());

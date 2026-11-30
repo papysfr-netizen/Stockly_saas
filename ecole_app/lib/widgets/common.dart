@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/hors_ligne.dart';
 
 /// Affiche le contenu d'un AsyncValue avec chargement et erreur.
 class AsyncView<T> extends StatelessWidget {
@@ -59,10 +63,16 @@ Future<bool> confirmer(BuildContext context, String message) async =>
     false;
 
 /// Exécute une action asynchrone et affiche l'erreur éventuelle.
+/// Sans réseau, une écriture Firestore ne se termine qu'au retour de la
+/// connexion : après [delaiReseau], on rend la main et on prévient
+/// l'utilisateur que c'est enregistré sur l'appareil.
 Future<bool> run(BuildContext context, Future<void> Function() action, {String? succes}) async {
   try {
-    await action();
+    await action().timeout(delaiReseau);
     if (context.mounted && succes != null) showMessage(context, succes);
+    return true;
+  } on TimeoutException {
+    if (context.mounted) showMessage(context, messageHorsLigne);
     return true;
   } catch (e) {
     if (context.mounted) showMessage(context, 'Erreur : $e', erreur: true);

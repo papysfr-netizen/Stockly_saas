@@ -95,6 +95,7 @@ class PdfService {
           _ligne('Classe', classe?.nom ?? '-'),
           _ligne('Motif', paiement.motif),
           _ligne('Mode de paiement', paiement.mode),
+          if (paiement.reference.isNotEmpty) _ligne('N° de transaction', paiement.reference),
           pw.SizedBox(height: 8),
           _ligne('Montant versé', m(paiement.montant), gras: true),
           _ligne('Reste à payer', m(resteAPayer)),

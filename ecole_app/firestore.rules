@@ -112,7 +112,9 @@ service cloud.firestore {
       }
       match /paiements/{id} {
         allow read: if isGestion(ecoleId) || isParentOf(ecoleId, resource.data.eleveId);
-        allow create: if isGestion(ecoleId) && request.resource.data.montant > 0;
+        allow create: if isGestion(ecoleId) && request.resource.data.montant > 0
+          && request.resource.data.get('reference', '') is string
+          && request.resource.data.get('reference', '').size() <= 60;
         allow update: if false; // un paiement ne se modifie pas : on l'annule
         allow delete: if isAdmin(ecoleId);
       }

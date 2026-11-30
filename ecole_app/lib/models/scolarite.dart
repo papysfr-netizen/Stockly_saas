@@ -1,13 +1,35 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/format.dart';
 
+/// Modes de paiement proposés à l'encaissement.
+const modesPaiement = ['Espèces', 'M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'Virement bancaire', 'Autre'];
+
+/// Modes qui exigent un numéro de transaction.
+const modesAvecReference = {'M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney', 'Virement bancaire'};
+
+bool estMobileMoney(String mode) => const {'M-Pesa', 'Airtel Money', 'Orange Money', 'Afrimoney'}.contains(mode);
+
+/// Total encaissé par mode de paiement (ordre de [modesPaiement], puis les autres).
+Map<String, double> totauxParMode(Iterable<Paiement> paiements) {
+  final t = <String, double>{};
+  for (final p in paiements) {
+    final m = p.mode.isEmpty ? 'Autre' : p.mode;
+    t[m] = (t[m] ?? 0) + p.montant;
+  }
+  int rang(String m) => modesPaiement.contains(m) ? modesPaiement.indexOf(m) : modesPaiement.length;
+  return Map.fromEntries(t.entries.toList()..sort((a, b) => rang(a.key).compareTo(rang(b.key))));
+}
+
 class Paiement {
   final String id;
   final String eleveId;
   final String classeId;
   final double montant;
   final String motif;
-  final String mode; // Espèces, Mobile Money, Virement, Chèque
+  final String mode; // Espèces, M-Pesa, Airtel Money, Orange Money, Afrimoney, Virement…
+
+  /// N° de transaction Mobile Money ou de virement (vide en espèces).
+  final String reference;
   final DateTime date;
   final String recuNumero;
   final String encaissePar;
@@ -20,6 +42,7 @@ class Paiement {
     required this.date,
     this.motif = 'Frais de scolarité',
     this.mode = 'Espèces',
+    this.reference = '',
     this.recuNumero = '',
     this.encaissePar = '',
   });
@@ -33,6 +56,7 @@ class Paiement {
       montant: readDouble(m['montant']),
       motif: m['motif'] ?? '',
       mode: m['mode'] ?? '',
+      reference: m['reference'] ?? '',
       date: readDate(m['date']) ?? DateTime.now(),
       recuNumero: m['recuNumero'] ?? '',
       encaissePar: m['encaissePar'] ?? '',
@@ -45,6 +69,7 @@ class Paiement {
         'montant': montant,
         'motif': motif,
         'mode': mode,
+        if (reference.isNotEmpty) 'reference': reference,
         'date': Timestamp.fromDate(date),
         'recuNumero': recuNumero,
         'encaissePar': encaissePar,

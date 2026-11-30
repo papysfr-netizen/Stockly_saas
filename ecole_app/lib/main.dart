@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -12,6 +13,11 @@ import 'screens/auth/auth_gate.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Hors connexion : les données consultées restent lisibles et les saisies
+  // (appel, notes, paiements…) sont gardées sur l'appareil puis envoyées au
+  // retour du réseau. Activé par défaut sur Android/iOS, à demander sur le web.
+  FirebaseFirestore.instance.settings =
+      const Settings(persistenceEnabled: true, cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED);
   await initializeDateFormatting('fr_FR');
   runApp(const ProviderScope(child: EcoleApp()));
 }

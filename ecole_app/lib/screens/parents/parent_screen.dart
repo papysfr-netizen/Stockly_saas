@@ -6,6 +6,7 @@ import '../../providers/providers.dart';
 import '../../services/calculs.dart';
 import '../../widgets/common.dart';
 import '../eleves/eleve_detail_screen.dart';
+import '../calendrier/calendrier_screen.dart';
 
 /// Espace parent : la liste de ses enfants, avec accès à leurs notes,
 /// absences et paiements.
@@ -23,6 +24,8 @@ class ParentScreen extends ConsumerWidget {
       );
     }
     return ListView(padding: const EdgeInsets.all(12), children: [
+      const ProchainesEtapesCard(),
+      const SizedBox(height: 8),
       for (final id in me.eleveIds) _CarteEnfant(eleveId: id),
     ]);
   }
