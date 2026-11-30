@@ -1,6 +1,7 @@
-// Fichier à régénérer avec : `dart pub global activate flutterfire_cli && flutterfire configure`
-// Les valeurs ci-dessous sont des espaces réservés : remplacez-les par celles
-// de votre projet Firebase (Console Firebase > Paramètres du projet).
+// Configuration Firebase de l'application (projet gestion-ecole-2e2e8).
+// Web : renseigné depuis la console Firebase. Android / iOS : encore à enregistrer
+// (console Firebase > Ajouter une application), valeurs « REMPLACER » d'ici là.
+// Ces valeurs ne sont pas secrètes : la sécurité repose sur firestore.rules.
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
@@ -19,13 +20,14 @@ class DefaultFirebaseOptions {
     }
   }
 
+  // Projet Firebase « gestion-ecole » (application web « ecole-web »).
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'REMPLACER',
-    appId: 'REMPLACER',
-    messagingSenderId: 'REMPLACER',
-    projectId: 'REMPLACER',
-    authDomain: 'REMPLACER.firebaseapp.com',
-    storageBucket: 'REMPLACER.appspot.com',
+    apiKey: 'AIzaSyAwGSLqaS0Zp3HkXejlhFHpps6ivTdJPdA',
+    appId: '1:862246511443:web:242c4824ac9bfc95bab7a6',
+    messagingSenderId: '862246511443',
+    projectId: 'gestion-ecole-2e2e8',
+    authDomain: 'gestion-ecole-2e2e8.firebaseapp.com',
+    storageBucket: 'gestion-ecole-2e2e8.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
