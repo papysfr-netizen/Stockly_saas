@@ -4500,4 +4500,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String astNbQuestions(String n) {
     return '$n question(s)';
   }
+
+  @override
+  String repItemSold(String qte, String taux) {
+    return '$qte vendu(s) · marge $taux %';
+  }
+
+  @override
+  String get repTapItem => 'Touchez un article pour voir chaque vente';
 }

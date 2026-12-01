@@ -62,6 +62,8 @@ class AssistantService {
     final caProduit = <String, double>{};
     final vendusParId = <String, double>{};
     var nombre = 0;
+    // jour → article → [quantité nette, ventes, bénéfice] (pour « cette semaine : 12 MEDIUM, 144 \$ »)
+    final articlesJour = <String, Map<String, List<double>>>{};
 
     for (final v in ventes) {
       final d = _date(v['date']);
@@ -79,10 +81,23 @@ class AssistantService {
       final b = (v['boutiqueId'] ?? '').toString();
       final nomB = nomsBoutiques[b] ?? (b.isEmpty || b == 'principale' ? 'Boutique principale' : b);
       parBoutique[nomB] = (parBoutique[nomB] ?? 0) + net;
-      for (final a in (v['articles'] as List?) ?? const []) {
+      final articles = (v['articles'] as List?) ?? const [];
+      final ret = v['quantitesRetournees'], ann = v['quantitesAnnulees'];
+      for (var i = 0; i < articles.length; i++) {
+        final a = articles[i];
         if (a is! Map) continue;
         final nom = (a['nom'] ?? '').toString();
         final q = _n(a['quantite']);
+        final rendu = (ret is List && i < ret.length ? _n(ret[i]) : 0.0) +
+            (ann is List && i < ann.length ? _n(ann[i]) : 0.0);
+        final qNet = (q - rendu) > 0 ? q - rendu : 0.0;
+        if (qNet > 0 && nom.isNotEmpty) {
+          final pu = _n(a['prixUnitaire']), pa = _n(a['prixAchat']);
+          final ligne = (articlesJour[_jour(d)] ??= {})[nom] ??= [0, 0, 0];
+          ligne[0] += qNet;
+          ligne[1] += pu * qNet;
+          ligne[2] += (pu - pa) * qNet;
+        }
         qteProduit[nom] = (qteProduit[nom] ?? 0) + q;
         caProduit[nom] = (caProduit[nom] ?? 0) + _n(a['prixUnitaire']) * q;
         final id = (a['produitId'] ?? '').toString();
@@ -143,7 +158,14 @@ class AssistantService {
     final lundi = aujourdhui.subtract(Duration(days: aujourdhui.weekday - 1));
     Map<String, dynamic> periode(DateTime debut, DateTime fin) {
       double ventesP = 0, margeP = 0, depensesP = 0;
+      final arts = <String, List<double>>{};
       for (var j = debut; !j.isAfter(fin); j = DateTime(j.year, j.month, j.day + 1)) {
+        for (final e in (articlesJour[_jour(j)] ?? const <String, List<double>>{}).entries) {
+          final x = arts[e.key] ??= [0, 0, 0];
+          for (var k = 0; k < 3; k++) {
+            x[k] += e.value[k];
+          }
+        }
         ventesP += parJour[_jour(j)] ?? 0;
         margeP += margeJour[_jour(j)] ?? 0;
         depensesP += depenseJour[_jour(j)] ?? 0;
@@ -155,6 +177,10 @@ class AssistantService {
         'margeBrute': _r(margeP),
         'depenses': _r(depensesP),
         'beneficeNet': _r(margeP - depensesP),
+        'articles': [
+          for (final e in (arts.entries.toList()..sort((a, b) => b.value[0].compareTo(a.value[0]))).take(15))
+            {'nom': e.key, 'quantite': _r(e.value[0]), 'ventes': _r(e.value[1]), 'benefice': _r(e.value[2])},
+        ],
       };
     }
     final debut30 = aujourdhui.subtract(const Duration(days: jours - 1));
@@ -271,6 +297,8 @@ Règles :
 - Pour « que recommander ? » : utilise stock.aRecommander (joursRestants = jours avant rupture au rythme actuel).
 - Pour aujourd'hui, hier, cette semaine, la semaine dernière, 7 jours, ce mois : utilise parPeriode
   (déjà calculé : ventes nettes, marge brute, dépenses, bénéfice net = ce qui a été « gagné »).
+- Pour un ARTICLE sur une période (« combien de MEDIUM cette semaine, et quel bénéfice ? ») :
+  parPeriode.<période>.articles (quantite vendue, ventes, benefice).
 - « Aujourd'hui » = ${resume['aujourdhui']}. Pour un autre jour précis : ventes.parJour.
 - Pas de conseil juridique ou fiscal ; reste sur la gestion de la boutique.
 - Écris du TEXTE SIMPLE, sans mise en forme markdown : pas d'astérisques (*), pas de #.

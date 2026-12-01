@@ -384,7 +384,11 @@ class FinancialCalculationService {
           'date': dateVente,
         });
 
+        final cleArticle =
+            (item['produitId'] ?? item['productId'] ?? item['id'])?.toString();
         detailsMargeList.add({
+          'cle': (cleArticle == null || cleArticle.isEmpty) ? nom.trim().toLowerCase() : cleArticle,
+          'date': dateVente,
           'nom': nom,
           'qte': qte,
           'totalVente': prixVenteTotal,
@@ -436,5 +440,39 @@ class FinancialCalculationService {
       ventesParVendeur: ventesParVendeur,
       nbVentesParVendeur: nbVentesParVendeur,
     );
+  }
+
+  /// 📦 Rapport PAR ARTICLE : regroupe les lignes de marge d'une période
+  /// (ex. « 12 MEDIUM vendus, 144 $ de bénéfice »), du plus gros bénéfice au plus petit.
+  static List<Map<String, dynamic>> margesParArticle(List<Map<String, dynamic>> lignes) {
+    final parCle = <String, Map<String, dynamic>>{};
+    for (final l in lignes) {
+      final cle = (l['cle'] ?? l['nom'] ?? '').toString().trim().toLowerCase();
+      final a = parCle.putIfAbsent(
+          cle,
+          () => <String, dynamic>{
+                'nom': l['nom'],
+                'qte': 0.0,
+                'totalVente': 0.0,
+                'totalAchat': 0.0,
+                'marge': 0.0,
+                'lignes': <Map<String, dynamic>>[],
+              });
+      a['qte'] = (a['qte'] as double) + _num(l['qte']);
+      a['totalVente'] = (a['totalVente'] as double) + _num(l['totalVente']);
+      a['totalAchat'] = (a['totalAchat'] as double) + _num(l['totalAchat']);
+      a['marge'] = (a['marge'] as double) + _num(l['marge']);
+      (a['lignes'] as List<Map<String, dynamic>>).add(l);
+    }
+    final res = parCle.values.toList()
+      ..sort((x, y) => (y['marge'] as double).compareTo(x['marge'] as double));
+    for (final a in res) {
+      (a['lignes'] as List<Map<String, dynamic>>).sort((x, y) {
+        final dx = x['date'], dy = y['date'];
+        if (dx is DateTime && dy is DateTime) return dy.compareTo(dx);
+        return 0;
+      });
+    }
+    return res;
   }
 }

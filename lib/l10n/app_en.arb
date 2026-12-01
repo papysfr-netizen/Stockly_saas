@@ -1234,5 +1234,8 @@
   "astHistoryEmpty": "No saved conversation yet.",
   "astNew": "New conversation",
   "astDelete": "Delete",
-  "astNbQuestions": "{n} question(s)"
+  "astNbQuestions": "{n} question(s)",
+  "repItemSold": "{qte} sold · margin {taux}%",
+  "@repItemSold": {"placeholders": {"qte": {"type": "String"}, "taux": {"type": "String"}}},
+  "repTapItem": "Tap an item to see each sale"
 }

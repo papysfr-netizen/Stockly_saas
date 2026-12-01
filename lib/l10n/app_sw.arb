@@ -1234,5 +1234,8 @@
   "astHistoryEmpty": "Hakuna mazungumzo yaliyohifadhiwa bado.",
   "astNew": "Mazungumzo mapya",
   "astDelete": "Futa",
-  "astNbQuestions": "maswali {n}"
+  "astNbQuestions": "maswali {n}",
+  "repItemSold": "{qte} zimeuzwa · faida {taux} %",
+  "@repItemSold": {"placeholders": {"qte": {"type": "String"}, "taux": {"type": "String"}}},
+  "repTapItem": "Gusa bidhaa kuona kila mauzo"
 }

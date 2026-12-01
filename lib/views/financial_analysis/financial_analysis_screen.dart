@@ -1427,28 +1427,73 @@ class _FinancialAnalysisScreenState extends ConsumerState<FinancialAnalysisScree
     );
   }
 
+  /// 📦 Marge PAR ARTICLE sur la période choisie (semaine, mois, année…) :
+  /// « MEDIUM — 12 vendus · marge 13 % — 144 $ ». Toucher un article = chaque vente.
   void _detailMarge(BuildContext context, FinancialCalculationResult r,
       String Function(double) fmt, String currency) {
+    final t = AppLocalizations.of(context);
+    final articles = FinancialCalculationService.margesParArticle(r.detailsMargeList);
+    String qte(double q) => q == q.roundToDouble() ? q.toInt().toString() : q.toStringAsFixed(1);
     DetailsBottomSheet.afficher(
       context: context,
-      titre: AppLocalizations.of(context).repMarginPerItem,
-      enfants: r.detailsMargeList.isEmpty
+      titre: _dernierePeriode.isEmpty ? t.repMarginPerItem : '${t.repMarginPerItem} · $_dernierePeriode',
+      enfants: articles.isEmpty
           ? [_vide()]
-          : r.detailsMargeList.map((item) {
-              final double m = (item['marge'] as num).toDouble();
-              return ListTile(
-                dense: true,
-                leading: Icon(Icons.show_chart, color: m >= 0 ? Colors.tealAccent : Colors.redAccent),
-                title: Text('${item['nom']} (x${item['qte']})', style: const TextStyle(color: Colors.white)),
-                subtitle: Text(
-                  AppLocalizations.of(context).repSaleCost(fmt((item['totalVente'] as num).toDouble()), fmt((item['totalAchat'] as num).toDouble())),
-                  style: TextStyle(color: Colors.grey.shade400),
-                ),
-                trailing: Text('${fmt(m)} $currency',
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold, color: m >= 0 ? Colors.tealAccent : Colors.redAccent)),
-              );
-            }).toList(),
+          : [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Text(t.repTapItem, style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
+              ),
+              for (final a in articles)
+                Builder(builder: (context) {
+                  final double m = a['marge'] as double;
+                  final double vente = a['totalVente'] as double;
+                  final taux = vente > 0 ? (m / vente * 100).toStringAsFixed(0) : '0';
+                  final couleur = m >= 0 ? Colors.tealAccent : Colors.redAccent;
+                  return ListTile(
+                    dense: true,
+                    leading: Icon(Icons.show_chart, color: couleur),
+                    title: Text('${a['nom']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      '${t.repItemSold(qte(a['qte'] as double), taux)}\n'
+                      '${t.repSaleCost(fmt(vente), fmt(a['totalAchat'] as double))}',
+                      style: TextStyle(color: Colors.grey.shade400),
+                    ),
+                    isThreeLine: true,
+                    trailing: Text('${fmt(m)} $currency',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: couleur)),
+                    onTap: () => _detailVentesArticle(context, a, fmt, currency),
+                  );
+                }),
+            ],
+    );
+  }
+
+  /// Chaque vente d'un article sur la période
+  void _detailVentesArticle(BuildContext context, Map<String, dynamic> a,
+      String Function(double) fmt, String currency) {
+    final t = AppLocalizations.of(context);
+    final lignes = a['lignes'] as List<Map<String, dynamic>>;
+    DetailsBottomSheet.afficher(
+      context: context,
+      titre: '${a['nom']} · ${fmt(a['marge'] as double)} $currency',
+      enfants: [
+        for (final l in lignes)
+          Builder(builder: (context) {
+            final double m = (l['marge'] as num).toDouble();
+            return ListTile(
+              dense: true,
+              leading: Icon(Icons.receipt_long, color: m >= 0 ? Colors.tealAccent : Colors.redAccent),
+              title: Text('${_date(l['date'])} · x${l['qte']}', style: const TextStyle(color: Colors.white)),
+              subtitle: Text(
+                t.repSaleCost(fmt((l['totalVente'] as num).toDouble()), fmt((l['totalAchat'] as num).toDouble())),
+                style: TextStyle(color: Colors.grey.shade400),
+              ),
+              trailing: Text('${fmt(m)} $currency',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: m >= 0 ? Colors.tealAccent : Colors.redAccent)),
+            );
+          }),
+      ],
     );
   }
 

@@ -7514,6 +7514,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{n} question(s)'**
   String astNbQuestions(String n);
+
+  /// No description provided for @repItemSold.
+  ///
+  /// In fr, this message translates to:
+  /// **'{qte} vendu(s) · marge {taux} %'**
+  String repItemSold(String qte, String taux);
+
+  /// No description provided for @repTapItem.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez un article pour voir chaque vente'**
+  String get repTapItem;
 }
 
 class _AppLocalizationsDelegate

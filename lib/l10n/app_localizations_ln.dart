@@ -4488,4 +4488,12 @@ class AppLocalizationsLn extends AppLocalizations {
   String astNbQuestions(String n) {
     return 'mituna $n';
   }
+
+  @override
+  String repItemSold(String qte, String taux) {
+    return '$qte etekami · litomba $taux %';
+  }
+
+  @override
+  String get repTapItem => 'Finá eloko mpo na komona koteka nyonso';
 }

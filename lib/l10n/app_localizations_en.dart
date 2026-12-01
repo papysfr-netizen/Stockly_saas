@@ -4482,4 +4482,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String astNbQuestions(String n) {
     return '$n question(s)';
   }
+
+  @override
+  String repItemSold(String qte, String taux) {
+    return '$qte sold · margin $taux%';
+  }
+
+  @override
+  String get repTapItem => 'Tap an item to see each sale';
 }

@@ -4479,4 +4479,12 @@ class AppLocalizationsSw extends AppLocalizations {
   String astNbQuestions(String n) {
     return 'maswali $n';
   }
+
+  @override
+  String repItemSold(String qte, String taux) {
+    return '$qte zimeuzwa · faida $taux %';
+  }
+
+  @override
+  String get repTapItem => 'Gusa bidhaa kuona kila mauzo';
 }

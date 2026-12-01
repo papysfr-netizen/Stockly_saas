@@ -1234,5 +1234,8 @@
   "astHistoryEmpty": "Lisolo moko te ebombami naino.",
   "astNew": "Lisolo ya sika",
   "astDelete": "Longola",
-  "astNbQuestions": "mituna {n}"
+  "astNbQuestions": "mituna {n}",
+  "repItemSold": "{qte} etekami · litomba {taux} %",
+  "@repItemSold": {"placeholders": {"qte": {"type": "String"}, "taux": {"type": "String"}}},
+  "repTapItem": "Finá eloko mpo na komona koteka nyonso"
 }

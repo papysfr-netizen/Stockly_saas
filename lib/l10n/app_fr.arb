@@ -2729,5 +2729,8 @@
   "astNew": "Nouvelle discussion",
   "astDelete": "Supprimer",
   "astNbQuestions": "{n} question(s)",
-  "@astNbQuestions": {"placeholders": {"n": {"type": "String"}}}
+  "@astNbQuestions": {"placeholders": {"n": {"type": "String"}}},
+  "repItemSold": "{qte} vendu(s) · marge {taux} %",
+  "@repItemSold": {"placeholders": {"qte": {"type": "String"}, "taux": {"type": "String"}}},
+  "repTapItem": "Touchez un article pour voir chaque vente"
 }
