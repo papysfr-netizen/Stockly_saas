@@ -1,0 +1,324 @@
+rules_version = '2';
+
+// Règles de sécurité — Gestion École
+// Chaque utilisateur (users/{uid}) appartient à une école (ecoleId) avec un rôle :
+// admin (direction), secretariat, enseignant, parent.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function hasProfile() { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function memberOf(ecoleId) { return hasProfile() && me().ecoleId == ecoleId; }
+    function hasRole(ecoleId, roles) { return memberOf(ecoleId) && me().role in roles; }
+    function isAdmin(ecoleId) { return hasRole(ecoleId, ['admin']); }
+    function isGestion(ecoleId) { return hasRole(ecoleId, ['admin', 'secretariat']); }
+    function isStaff(ecoleId) { return hasRole(ecoleId, ['admin', 'secretariat', 'enseignant']); }
+    function isParentOf(ecoleId, eleveId) { return hasRole(ecoleId, ['parent']) && eleveId in me().eleveIds; }
+    // L'élève lui-même (espace élève) : lecture de ses notes, absences, fiche.
+    function isEleveDe(ecoleId, eleveId) { return hasRole(ecoleId, ['eleve']) && eleveId in me().eleveIds; }
+    function isFamille(ecoleId, eleveId) { return isParentOf(ecoleId, eleveId) || isEleveDe(ecoleId, eleveId); }
+    function teaches(ecoleId, classeId) {
+      return isAdmin(ecoleId) || (hasRole(ecoleId, ['enseignant']) && classeId in me().classeIds);
+    }
+    function myEmail() { return request.auth.token.get('email', '').lower(); }
+    function myPhone() { return request.auth.token.get('phone_number', ''); }
+    function isMe(identifiant) { return identifiant != '' && (identifiant == myEmail() || identifiant == myPhone()); }
+    function invitation(id) { return get(/databases/$(database)/documents/invitations/$(id)).data; }
+
+    // ---------- Profils ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isGestion(resource.data.ecoleId));
+
+      // Création à l'inscription (compte e-mail ou téléphone) : soit fondateur
+      // d'une nouvelle école, soit via une invitation adressée à cet e-mail /
+      // ce numéro et correspondant exactement au profil créé.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.telephone == myPhone()
+        && (
+          (request.resource.data.role == 'admin'
+            && getAfter(/databases/$(database)/documents/ecoles/$(request.resource.data.ecoleId)).data.proprietaire == uid)
+          ||
+          (isMe(request.resource.data.get('invitation', ''))
+            && exists(/databases/$(database)/documents/invitations/$(request.resource.data.invitation))
+            && invitation(request.resource.data.invitation).role == request.resource.data.role
+            && invitation(request.resource.data.invitation).ecoleId == request.resource.data.ecoleId
+            && invitation(request.resource.data.invitation).get('eleveIds', []) == request.resource.data.eleveIds
+            && invitation(request.resource.data.invitation).get('classeIds', []) == request.resource.data.classeIds)
+        );
+
+      // L'utilisateur peut changer son nom ; la gestion peut rattacher des
+      // élèves (parents) et la direction des classes (enseignants).
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom']))
+        || (isGestion(resource.data.ecoleId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['eleveIds']))
+        || (isAdmin(resource.data.ecoleId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['classeIds', 'eleveIds']))
+      );
+      allow delete: if false;
+    }
+
+    // ---------- Invitations (id = e-mail en minuscules ou téléphone E.164) ----------
+    match /invitations/{id} {
+      allow get: if signedIn() && (isMe(id) || isGestion(resource.data.ecoleId));
+      allow list: if isGestion(resource.data.ecoleId);
+      // La direction invite tout le monde ; le secrétariat seulement des parents.
+      allow create, update: if signedIn() && request.resource.data.identifiant == id
+        && (resource == null || isGestion(resource.data.ecoleId))
+        && (isAdmin(request.resource.data.ecoleId)
+            || (isGestion(request.resource.data.ecoleId) && request.resource.data.role in ['parent', 'eleve']));
+      allow delete: if signedIn() && (isMe(id) || isGestion(resource.data.ecoleId));
+    }
+
+    // ---------- Inscription des parents par code ----------
+    // Code d'école (id) → école. Lisible un par un par tout compte connecté
+    // (le parent tape le code), jamais listable.
+    match /codesInscription/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isAdmin(request.resource.data.ecoleId)
+        && request.resource.data.keys().hasOnly(['ecoleId', 'nomEcole', 'creeLe']);
+      allow update: if false;
+      allow delete: if isAdmin(resource.data.ecoleId);
+    }
+    // Demande d'accès d'un parent (id = son uid), validée par la gestion.
+    match /demandesAcces/{uid} {
+      function codeValide(d) {
+        return exists(/databases/$(database)/documents/codesInscription/$(d.code))
+          && get(/databases/$(database)/documents/codesInscription/$(d.code)).data.ecoleId == d.ecoleId;
+      }
+      allow read: if signedIn() && (request.auth.uid == uid || isGestion(resource.data.ecoleId));
+      // Le parent (compte sans profil) crée ou renouvelle sa demande.
+      allow create, update: if signedIn() && request.auth.uid == uid && !hasProfile()
+        && isMe(request.resource.data.identifiant)
+        && request.resource.data.statut == 'attente'
+        && codeValide(request.resource.data)
+        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 100
+        && request.resource.data.matricule is string && request.resource.data.matricule.size() > 0 && request.resource.data.matricule.size() <= 40;
+      // La gestion refuse (statut, motif) ; elle supprime une demande acceptée.
+      allow update: if isGestion(resource.data.ecoleId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'motif'])
+        && request.resource.data.statut == 'refusee';
+      allow delete: if signedIn() && (request.auth.uid == uid || isGestion(resource.data.ecoleId));
+    }
+
+    // ---------- Écoles ----------
+    match /ecoles/{ecoleId} {
+      allow read: if memberOf(ecoleId);
+      allow create: if signedIn() && request.resource.data.proprietaire == request.auth.uid;
+      allow update: if (isAdmin(ecoleId) && request.resource.data.proprietaire == resource.data.proprietaire)
+        // Le secrétariat (caisse) met à jour le taux du jour.
+        || (isGestion(ecoleId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tauxCdf', 'tauxDate'])
+            && request.resource.data.tauxCdf is number && request.resource.data.tauxCdf >= 0);
+
+      match /classes/{id} {
+        allow read: if memberOf(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      match /matieres/{id} {
+        allow read: if memberOf(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      // Emploi du temps : visible par toute l'école (parents compris), modifié par la direction.
+      match /creneaux/{id} {
+        allow read: if memberOf(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      // Absences d'enseignants : personnel en lecture ; direction et secrétariat les déclarent.
+      match /absencesEnseignants/{id} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isGestion(ecoleId);
+      }
+      // Remplacements : visibles par toute l'école (les parents voient les changements de cours).
+      match /remplacements/{id} {
+        allow read: if memberOf(ecoleId);
+        allow write: if isGestion(ecoleId);
+      }
+      // Historique des SMS / WhatsApp envoyés aux remplaçants (écrit par la Cloud Function).
+      match /notifications/{id} {
+        allow read: if isGestion(ecoleId);
+        allow write: if false;
+      }
+      match /enseignants/{id} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      match /eleves/{eleveId} {
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, eleveId);
+        allow create, update: if isGestion(ecoleId);
+        allow delete: if isAdmin(ecoleId);
+      }
+      match /paiements/{id} {
+        allow read: if isGestion(ecoleId) || isParentOf(ecoleId, resource.data.eleveId);
+        allow create: if isGestion(ecoleId) && request.resource.data.montant > 0
+          && request.resource.data.get('reference', '') is string
+          && request.resource.data.get('reference', '').size() <= 60;
+        allow update: if false; // un paiement ne se modifie pas : on l'annule
+        allow delete: if isAdmin(ecoleId);
+      }
+      match /notes/{id} {
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
+        // Des points (0 ≤ valeur ≤ sur) ou, en maternelle, une cote A / ECA / NA.
+        allow create, update: if teaches(ecoleId, request.resource.data.classeId)
+          && (request.resource.data.keys().hasAny(['valeur'])
+                ? request.resource.data.valeur >= 0 && request.resource.data.valeur <= request.resource.data.sur
+                : request.resource.data.get('cote', '') in ['A', 'ECA', 'NA']);
+        allow delete: if teaches(ecoleId, resource.data.classeId);
+      }
+      // Application et conduite par période.
+      match /comportements/{id} {
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
+        allow create, update: if teaches(ecoleId, request.resource.data.classeId);
+        allow delete: if teaches(ecoleId, resource.data.classeId);
+      }
+      match /presences/{id} {
+        allow read: if isStaff(ecoleId);
+        allow create, update: if teaches(ecoleId, request.resource.data.classeId);
+        allow delete: if isAdmin(ecoleId); // archivage à la clôture de l'année
+      }
+      // Fiches d'absence issues de l'appel.
+      match /absences/{id} {
+        function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        allow read: if isStaff(ecoleId) || isFamille(ecoleId, resource.data.eleveId);
+        allow create: if teaches(ecoleId, request.resource.data.classeId);
+        allow update: if
+          // l'appel : l'enseignant ne touche qu'aux données d'appel
+          (teaches(ecoleId, request.resource.data.classeId)
+            && changes().hasOnly(['eleveId', 'classeId', 'date', 'jour', 'statut']))
+          // la direction et le secrétariat justifient, valident ou refusent
+          || (isGestion(ecoleId)
+            && changes().hasOnly(['justifiee', 'motif', 'note', 'justifiePar', 'dateJustification', 'justificationParent']))
+          // le parent propose une justification pour son enfant, si l'absence n'est pas déjà justifiée
+          || (isParentOf(ecoleId, resource.data.eleveId)
+            && changes().hasOnly(['justificationParent'])
+            && resource.data.get('justifiee', false) == false);
+        allow delete: if teaches(ecoleId, resource.data.classeId);
+      }
+      // Historique des rappels d'impayés. Les envois automatiques sont écrits
+      // par la Cloud Function (Admin SDK) ; l'application ne trace que les manuels.
+      match /rappels/{id} {
+        allow read: if isGestion(ecoleId);
+        allow delete: if isAdmin(ecoleId); // archivage à la clôture de l'année
+        allow create: if isGestion(ecoleId) && request.resource.data.mode == 'manuel';
+      }
+      // Messagerie : une conversation par élève, entre ses parents et l'école
+      // (direction, secrétariat, enseignants de sa classe).
+      match /conversations/{eleveId} {
+        function eleve() { return get(/databases/$(database)/documents/ecoles/$(ecoleId)/eleves/$(eleveId)).data; }
+        function participe() {
+          return isGestion(ecoleId) || isParentOf(ecoleId, eleveId)
+            || (hasRole(ecoleId, ['enseignant']) && eleve().classeId in me().classeIds);
+        }
+        // Lecture : l'enseignant liste par classe (where classeId in …), le
+        // parent lit la conversation de chacun de ses enfants.
+        allow read: if isGestion(ecoleId) || isParentOf(ecoleId, eleveId)
+          || (hasRole(ecoleId, ['enseignant'])
+              && (resource == null || resource.data.get('classeId', '') in me().classeIds));
+        // Le document de conversation : aperçu et indicateurs de lecture.
+        allow create, update: if participe()
+          && request.resource.data.get('classeId', '') == eleve().classeId
+          && request.resource.data.get('dernierMessage', '') is string
+          && request.resource.data.get('dernierMessage', '').size() <= 200;
+        allow delete: if isAdmin(ecoleId);
+        match /messages/{id} {
+          allow read: if participe();
+          allow create: if participe()
+            && request.resource.data.auteurUid == request.auth.uid
+            && request.resource.data.texte is string
+            && request.resource.data.texte.size() > 0 && request.resource.data.texte.size() <= 2000
+            && request.resource.data.deParent == hasRole(ecoleId, ['parent']);
+          allow update: if false;
+          allow delete: if isAdmin(ecoleId);
+        }
+      }
+      // Dépenses : saisies par la direction ou le secrétariat ; seule la
+      // direction corrige ou supprime (contrôle de la caisse).
+      match /depenses/{id} {
+        allow read: if isGestion(ecoleId);
+        allow create: if isGestion(ecoleId)
+          && request.resource.data.montant is number && request.resource.data.montant > 0
+          && request.resource.data.devise is string && request.resource.data.libelle is string
+          && request.resource.data.libelle.size() > 0;
+        allow update: if isAdmin(ecoleId) && request.resource.data.montant > 0;
+        allow delete: if isAdmin(ecoleId);
+      }
+      // Arrêtés de caisse (un par jour) : la direction corrige ou supprime.
+      match /arretes/{jour} {
+        allow read: if isGestion(ecoleId);
+        allow create: if isGestion(ecoleId);
+        allow update, delete: if isAdmin(ecoleId);
+      }
+      // Délibérations de fin d'année (une par classe) : décisions du conseil
+      // de classe, lues par le personnel, enregistrées par la direction.
+      match /deliberations/{classeId} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isAdmin(ecoleId);
+      }
+      // Archives des années clôturées : écrites par la direction à la
+      // clôture ; le personnel les consulte, un parent ce qui concerne son enfant.
+      match /annees/{annee} {
+        allow read: if isStaff(ecoleId);
+        allow write: if isAdmin(ecoleId);
+        match /{col}/{id} {
+          allow read: if isStaff(ecoleId)
+            || (resource.data.get('eleveId', '') != '' && isParentOf(ecoleId, resource.data.eleveId));
+          allow write: if isAdmin(ecoleId);
+        }
+      }
+      // Communiqués aux parents : lus par toute l'école ; publiés par la
+      // direction et le secrétariat (toute l'école ou une classe) ou par un
+      // enseignant pour ses classes. Le suivi des envois (liste d'élèves)
+      // peut être complété par le personnel qui envoie.
+      match /communiques/{id} {
+        function comValide(d) {
+          return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 150
+            && d.message is string && d.message.size() > 0 && d.message.size() <= 2000;
+        }
+        function peutAnnoncer(classeId) {
+          return isGestion(ecoleId) || (classeId != null && teaches(ecoleId, classeId));
+        }
+        function changes() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        allow read: if memberOf(ecoleId);
+        allow create: if comValide(request.resource.data)
+          && request.resource.data.auteurUid == request.auth.uid
+          && request.resource.data.get('envoyes', []).size() == 0
+          && peutAnnoncer(request.resource.data.get('classeId', null));
+        allow update: if
+          (changes().hasOnly(['envoyes']) && peutAnnoncer(resource.data.get('classeId', null)))
+          || (comValide(request.resource.data)
+            && request.resource.data.auteurUid == resource.data.auteurUid
+            && (isGestion(ecoleId)
+                || (resource.data.auteurUid == request.auth.uid && peutAnnoncer(request.resource.data.get('classeId', null)))));
+        allow delete: if isGestion(ecoleId)
+          || (isStaff(ecoleId) && resource.data.auteurUid == request.auth.uid);
+      }
+      // Bibliothèque numérique : des liens vers des documents, lus par toute
+      // l'école. La direction et le secrétariat publient pour toute l'école ou
+      // une classe ; un enseignant pour ses classes. L'auteur, la direction et
+      // le secrétariat modifient ou retirent.
+      match /bibliotheque/{id} {
+        function docValide(d) {
+          return d.titre is string && d.titre.size() > 0 && d.titre.size() <= 200
+            && d.url is string && d.url.matches('https?://.+') && d.url.size() <= 2000
+            && d.categorie in ['cours', 'exercices', 'epreuves', 'manuels', 'lecture', 'autre'];
+        }
+        function peutPublier(classeId) {
+          return isGestion(ecoleId) || (classeId != null && teaches(ecoleId, classeId));
+        }
+        allow read: if memberOf(ecoleId);
+        allow create: if docValide(request.resource.data)
+          && request.resource.data.auteurUid == request.auth.uid
+          && peutPublier(request.resource.data.get('classeId', null));
+        allow update: if docValide(request.resource.data)
+          && request.resource.data.auteurUid == resource.data.auteurUid
+          && (isGestion(ecoleId)
+              || (resource.data.auteurUid == request.auth.uid && peutPublier(request.resource.data.get('classeId', null))));
+        allow delete: if isGestion(ecoleId)
+          || (isStaff(ecoleId) && resource.data.auteurUid == request.auth.uid);
+      }
+      match /meta/{doc} {
+        allow read, write: if isGestion(ecoleId);
+      }
+    }
+  }
+}

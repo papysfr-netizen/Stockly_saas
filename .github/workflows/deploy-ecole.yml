@@ -1,0 +1,65 @@
+# Publication automatique de Gestion École sur Firebase Hosting
+# (https://gestion-ecole-2e2e8.web.app) et des règles de sécurité Firestore.
+#
+# Se lance à chaque mise à jour de la branche main touchant ecole_app/,
+# ou à la main : onglet Actions → « Publier Gestion École » → Run workflow.
+#
+# Prérequis (une seule fois) : le secret FIREBASE_SERVICE_ACCOUNT du dépôt
+# (Settings → Secrets and variables → Actions) contient la clé JSON d'un
+# compte de service du projet Firebase ayant le rôle « Administrateur Firebase ».
+# Sans ce secret, les tests et la construction tournent, mais rien n'est publié.
+name: Publier Gestion École
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ecole_app/**'
+      - '.github/workflows/deploy-ecole.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ecole
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ecole_app
+    env:
+      CLE_FIREBASE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Analyse et tests
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Construction de l'application web
+        run: flutter build web --release
+
+      - name: Publication sur Firebase (site et règles de sécurité)
+        if: env.CLE_FIREBASE != ''
+        run: |
+          printf '%s' "$CLE_FIREBASE" > "$RUNNER_TEMP/cle.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
+          npx --yes firebase-tools@13 deploy \
+            --only hosting,firestore:rules,firestore:indexes \
+            --project gestion-ecole-2e2e8 --non-interactive
+          rm -f "$RUNNER_TEMP/cle.json"
+
+      - name: Secret absent
+        if: env.CLE_FIREBASE == ''
+        run: 'echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT absent, application construite mais pas publiée."'
